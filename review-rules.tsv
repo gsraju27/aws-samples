@@ -1,0 +1,38 @@
+# review-rules.tsv — encodes the OFFICIAL Cloud Services PR review checklist
+# (Confluence: "Pull Request SLAs" / Terraform Contribution Process).
+# TAB-separated: PATH_REGEX	ADDED_LINE_REGEX(- for none)	SEVERITY(block|warn)	COMMENT
+# LEARNED-RULES: PENDING — MUST be regenerated from the pr-export historical
+# analysis before duty week. pr-watch.sh --doctor fails until this is done.
+#
+# --- no plaintext secrets or credentials ---
+.*	(password|passwd|secret|api[_-]?key|access[_-]?key|token)["']?\s*[:=]\s*["'][^"'$][^"']{6,}	block	Plaintext credential in code. Move to Secrets Manager / variable.
+.*	AKIA[0-9A-Z]{16}	block	AWS access key ID committed. Remove and rotate immediately.
+.*	-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY	block	Private key committed. Remove and rotate.
+#
+# --- no binaries in PRs or commit history ---
+.*\.(zip|jar|war|exe|dll|so|bin|tar|gz|tgz|7z|pkl|pyc|class)$	-	block	Binary file in PR — not allowed per contribution process. Remove it.
+#
+# --- no overly permissive IAM policies ---
+.*\.(tf|json)$	"Action"\s*:\s*"\*"|actions?\s*=\s*\[?\s*"\*"	block	IAM Action "*" — scope to the specific actions needed.
+.*\.(tf|json)$	"Resource"\s*:\s*"\*"|resources?\s*=\s*\[?\s*"\*"	warn	IAM Resource "*" — scope to specific ARNs unless justified.
+.*\.(tf|json)$	iam:\*|"Effect"\s*:\s*"Allow".*"Principal"\s*:\s*"\*"	block	Overly permissive IAM (iam:* / open principal) — tighten.
+#
+# --- variables vs hard-coded static values ---
+.*\.tf$	=\s*"ami-[0-9a-f]+"	warn	Hard-coded AMI ID — use a data source or variable.
+.*\.tf$	arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:	warn	Hard-coded account ARN — use variable/data source for the account ID.
+.*\.tfvars$	-	warn	tfvars changed — confirm values are environment-appropriate, no static values that belong in variables.
+#
+# --- network exposure (secure and compliant) ---
+.*\.tf$	0\.0\.0\.0/0	block	Open CIDR 0.0.0.0/0 — restrict the range or justify in the PR.
+#
+# --- env promotion: lowest -> highest, never straight to prod ---
+.*(^|/)(prod|prd|production)(/|\.)	-	warn	Prod change — confirm it was promoted through lower environments first (not straight to prod).
+#
+# --- version reverts / pinning ---
+.*(versions?\.tf|\.terraform-version|providers?\.tf)$	-	warn	Version/provider file changed — confirm this is an upgrade, not an accidental revert.
+#
+# --- tagging standards ---
+.*\.tf$	resource\s+"aws_	warn	New AWS resource — verify required tags are applied per tagging standard.
+#
+# --- maintainability noise ---
+.*	TODO|FIXME|HACK	warn	New TODO/FIXME — resolve or ticket it before merge.
