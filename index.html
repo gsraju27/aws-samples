@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask CSS — Cloud Security Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --red:#CC0000; --red-deep:#8F0000; --red-tint:#FBECEC;
+    --ink:#1F1B1A; --body-c:#4A4442; --faint:#847C78;
+    --paper:#F7F5F3; --surface:#FFFFFF; --line:#E7E2DE; --line-soft:#F0ECE9;
+    --ok:#196C3D; --ok-bg:#EAF5EE; --ok-line:#BFDFCB;
+    --warn:#9A6200; --warn-bg:#FBF3E2; --warn-line:#EBD9AE;
+    --deny-bg:#FBECEC; --deny-line:#EFC4C4;
+    --info-bg:#EEF3F9; --info-line:#C9D9EC; --info:#2C5C94;
+    --aws:#C46A14; --gcp:#3E7BD6; --azure:#2F6FB5;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:'Public Sans',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); background:var(--paper); color:var(--ink);
+    font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px}
+  code,pre{font-family:var(--mono)}
+
+  /* ── Top bar ─────────────────────────────── */
+  .topbar{
+    background:var(--surface); border-bottom:1px solid var(--line);
+    border-top:3px solid var(--red);
+    display:flex; align-items:center; gap:20px; padding:0 20px; height:58px; flex:none;
+  }
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand-mark{width:30px;height:30px;border-radius:7px;background:var(--red);display:grid;place-items:center;flex:none}
+  .brand-mark svg{width:16px;height:16px;fill:#fff}
+  .brand-name{font-weight:800;font-size:16px;letter-spacing:-.02em}
+  .brand-sub{font-size:11px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-top:-2px}
+  .beta{font-size:10px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:99px;padding:1px 7px;letter-spacing:.05em;margin-left:2px}
+  .topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .wiring-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--body-c);padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .wiring-toggle .sw{width:30px;height:17px;border-radius:99px;background:var(--line);position:relative;transition:background .15s;flex:none}
+  .wiring-toggle .sw::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:99px;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  body.show-wiring .wiring-toggle .sw{background:var(--red)}
+  body.show-wiring .wiring-toggle .sw::after{transform:translateX(13px)}
+  .notes-btn{font-size:12.5px;font-weight:600;color:var(--info);padding:6px 12px;border:1px solid var(--info-line);background:var(--info-bg);border-radius:8px}
+  .avatar{width:32px;height:32px;border-radius:99px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+
+  /* ── Shell ───────────────────────────────── */
+  .shell{flex:1;display:flex;min-height:0}
+
+  /* ── Sidebar ─────────────────────────────── */
+  .sidebar{width:288px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .side-top{padding:14px 14px 6px}
+  .new-conv{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:13.5px;border-radius:9px;padding:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .new-conv:hover{background:var(--red-deep)}
+  .side-label{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:14px 18px 8px}
+  .filters{display:flex;gap:4px;padding:0 12px 10px;flex-wrap:wrap}
+  .filter-btn{font-size:12px;font-weight:600;color:var(--body-c);border:1px solid var(--line);border-radius:99px;padding:4px 11px;display:flex;align-items:center;gap:6px;background:var(--surface)}
+  .filter-btn .dot{width:7px;height:7px;border-radius:99px;flex:none}
+  .filter-btn .cnt{font-size:10.5px;font-weight:700;color:var(--faint)}
+  .filter-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .filter-btn[aria-pressed="true"] .cnt{color:rgba(255,255,255,.7)}
+  .conv-scroll{flex:1;overflow-y:auto;padding:0 8px 14px}
+  .nav-item{width:100%;display:flex;align-items:center;gap:9px;padding:9px 12px;margin-top:6px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink);border:1px solid transparent}
+  .nav-item:hover{background:var(--paper)}
+  .nav-item[aria-current="true"]{background:var(--red-tint);border-color:#F1D4D4}
+  .nav-item svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nav-item .count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:0 7px}
+  /* My Requests */
+  .requests{max-width:1080px;margin:0 auto;padding:28px 28px 48px;display:flex;flex-direction:column;gap:18px}
+  .rq-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .rq-head h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .rq-head p{color:var(--body-c);font-size:13px;margin-top:2px;max-width:60ch}
+  .rq-stats{display:flex;gap:8px;flex-wrap:wrap}
+  .rq-stat{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:12.5px;color:var(--body-c);cursor:pointer}
+  .rq-stat b{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:600}
+  .rq-stat[aria-pressed="true"]{border-color:var(--ink);background:var(--paper)}
+  .rq-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rq-tools input{flex:1;min-width:220px;font:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);outline:none}
+  .rq-tools input:focus{border-color:var(--ink)}
+  .rq-tools .filters{padding:0}
+  .rq-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .rq{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+  .rq th:first-child,.rq td.what{min-width:250px;width:26%}
+  .rq td.res{min-width:220px}
+  .rq th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);padding:10px 12px;border-bottom:1px solid var(--line);background:var(--paper);white-space:nowrap}
+  .rq td{padding:11px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  .rq tr:last-child td{border-bottom:none}
+  .rq tbody tr{cursor:pointer}
+  .rq tbody tr:hover td{background:#FCFAF9}
+  .rq .what b{display:block;font-weight:700;color:var(--ink)}
+  .rq .what span{color:var(--faint);font-size:12px}
+  .rq .id{font-family:var(--mono);font-size:11.5px;color:var(--body-c);white-space:nowrap}
+  .rq .id small{display:block;color:var(--faint);font-size:10.5px}
+  .rq .cloud{white-space:nowrap;display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
+  .rq .cloud .dot{width:7px;height:7px;border-radius:99px}
+  .rq .type{white-space:nowrap;color:var(--body-c)}
+  .rq .when{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .rq .res{color:var(--body-c);max-width:34ch}
+  .rq .res.next{color:var(--warn)}
+  .rq .open{font-size:12px;font-weight:700;color:var(--info);white-space:nowrap}
+  .rq .empty{padding:36px;text-align:center;color:var(--faint)}
+  .tick{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;flex:none;margin-top:2px}
+  @media (max-width:760px){.nav-item .count{display:none}}
+  .conv-item{width:100%;text-align:left;padding:9px 10px;border-radius:9px;display:flex;flex-direction:column;gap:3px;border:1px solid transparent}
+  .conv-item:hover{background:var(--paper)}
+  .conv-item.active{background:var(--red-tint);border-color:#F1D4D4}
+  .conv-title{font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:flex-start;gap:7px;line-height:1.35}
+  .conv-title .ct{flex:1;min-width:0}
+  .conv-title .pill{margin-left:auto;flex:none;white-space:nowrap;margin-top:1px}
+  .conv-title .dot{width:7px;height:7px;border-radius:99px;flex:none;margin-top:5px}
+  .conv-meta{font-size:11.5px;color:var(--faint);display:flex;align-items:center;gap:7px;padding-left:14px;flex-wrap:wrap}
+  .pill{font-size:10px;font-weight:700;border-radius:99px;padding:1px 8px;letter-spacing:.03em}
+  .pill.ok{color:var(--ok);background:var(--ok-bg)}
+  .pill.warn{color:var(--warn);background:var(--warn-bg)}
+  .pill.deny{color:var(--red-deep);background:var(--deny-bg)}
+  .pill.info{color:var(--info);background:var(--info-bg)}
+  .side-foot{padding:10px 16px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--faint)}
+
+  /* ── Main ────────────────────────────────── */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+  .thread-wrap{flex:1;overflow-y:auto;min-height:0}
+
+  /* ── Hero (ChatGPT-style home) ───────────── */
+  .hero{max-width:720px;margin:0 auto;padding:9vh 24px 40px;display:flex;flex-direction:column;align-items:center}
+  .hero-mark{width:46px;height:46px;border-radius:13px;background:var(--red);display:grid;place-items:center;margin-bottom:18px}
+  .hero-mark svg{width:24px;height:24px;fill:#fff}
+  .hero h1{font-size:27px;font-weight:800;letter-spacing:-.025em;text-align:center;text-wrap:balance}
+  .hero .sub{color:var(--body-c);margin:8px 0 26px;text-align:center;max-width:52ch}
+  .hero .composer-box{width:100%}
+  .cap-row-label{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin:26px 0 10px;align-self:flex-start}
+  .cap-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;width:100%}
+  .cap-chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:8px 15px;font-size:12.5px;font-weight:600;color:var(--body-c)}
+  .cap-chip svg{width:14px;height:14px;stroke:var(--red);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .cap-chip:hover{border-color:var(--red);color:var(--red)}
+  .try-chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .try-chip{background:none;border:1px dashed var(--line);border-radius:99px;padding:7px 15px;font-size:12.5px;font-weight:500;color:var(--body-c);text-align:left}
+  .try-chip:hover{border-color:var(--faint);color:var(--ink)}
+  .try-chip::before{content:'“'}
+  .try-chip::after{content:'”'}
+
+  /* ── Composer (shared) ───────────────────── */
+  .composer-box{position:relative}
+  .input-row{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:8px 8px 8px 8px;transition:border-color .15s;box-shadow:0 2px 10px rgba(31,27,26,.05)}
+  .input-row:focus-within{border-color:var(--red)}
+  .input-row input{flex:1;border:none;background:none;font:inherit;font-size:14px;color:var(--ink);outline:none;padding:8px 4px;min-width:0}
+  .input-row input::placeholder{color:var(--faint)}
+  .send{width:38px;height:38px;border-radius:11px;background:var(--red);display:grid;place-items:center;flex:none}
+  .send:hover{background:var(--red-deep)}
+  .send svg{width:16px;height:16px;fill:#fff}
+
+  /* cloud selector — the "model picker" */
+  .cloud-pill{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--ink);flex:none}
+  .cloud-pill .dot{width:8px;height:8px;border-radius:99px;flex:none}
+  .cloud-pill .chev{width:9px;height:9px;border-right:1.8px solid var(--faint);border-bottom:1.8px solid var(--faint);transform:rotate(45deg) translate(-1px,-1px);transition:transform .15s}
+  .cloud-pill[aria-expanded="true"] .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+  .cloud-menu{position:absolute;left:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 34px rgba(31,27,26,.16);padding:6px;z-index:30;display:none}
+  .cloud-menu.open{display:block}
+  .cloud-menu.up{bottom:calc(100% + 8px)}
+  .cloud-menu.down{top:calc(100% + 8px)}
+  .cm-label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:8px 12px 4px}
+  .cm-item{width:100%;display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:9px;text-align:left}
+  .cm-item:hover{background:var(--paper)}
+  .cm-item .dot{width:8px;height:8px;border-radius:99px;flex:none;margin-top:6px}
+  .cm-item b{display:block;font-size:13px;font-weight:700}
+  .cm-item span{display:block;font-size:11.5px;color:var(--faint);line-height:1.4}
+  .cm-item .check{margin-left:auto;color:var(--red);font-weight:800;font-size:13px}
+  .cm-item.locked{opacity:.6;cursor:not-allowed}
+  .cm-item .soon{margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--warn);background:var(--warn-bg);border-radius:99px;padding:2px 7px;align-self:center}
+
+  /* ── Thread ──────────────────────────────── */
+  .thread{max-width:780px;margin:0 auto;padding:28px 24px 16px;display:flex;flex-direction:column;gap:22px}
+  .ctx-banner{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--faint);justify-content:center;padding-bottom:2px}
+  .ctx-banner .dot{width:7px;height:7px;border-radius:99px}
+  .ctx-banner b{color:var(--body-c)}
+  .msg{display:flex;gap:12px}
+  .msg.user{justify-content:flex-end}
+  .msg .who{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;margin-top:2px}
+  .msg.assistant .who{background:var(--red)}
+  .msg.assistant .who svg{width:15px;height:15px;fill:#fff}
+  .bubble-user{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:11px 16px;max-width:78%;font-size:14px;line-height:1.55}
+  .bubble-user code{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;color:var(--body-c)}
+  .bubble-user .paste{display:block;margin-top:6px;font-family:var(--mono);font-size:12px;color:var(--body-c);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre-wrap;word-break:break-word}
+  .pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .pchip{font-family:var(--mono);font-size:11px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--body-c)}
+  .pchip b{color:var(--faint);font-weight:500;margin-right:4px}
+  .bubble-user code{background:rgba(255,255,255,.14);border-radius:4px;padding:1px 5px;font-size:12px}
+  .a-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;max-width:calc(100% - 42px)}
+  .a-body > p{color:var(--ink);max-width:66ch}
+  .a-body p strong{font-weight:700}
+  .a-body p code, .a-body li code{background:var(--paper);border:1px solid var(--line-soft);border-radius:4px;padding:0 5px;font-size:12px}
+  .a-body ul,.a-body ol{padding-left:20px;max-width:64ch;display:flex;flex-direction:column;gap:4px;color:var(--ink)}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .card-h{display:flex;align-items:center;gap:9px;padding:9px 14px;border-bottom:1px solid var(--line-soft);font-size:12px;font-weight:700;letter-spacing:.02em}
+  .card-b{padding:13px 14px}
+  .card.deny{border-color:var(--deny-line)}
+  .card.deny .card-h{background:var(--deny-bg);color:var(--red-deep);border-bottom-color:var(--deny-line)}
+  .card.ok{border-color:var(--ok-line)}
+  .card.ok .card-h{background:var(--ok-bg);color:var(--ok);border-bottom-color:var(--ok-line)}
+  .card.warn{border-color:var(--warn-line)}
+  .card.warn .card-h{background:var(--warn-bg);color:var(--warn);border-bottom-color:var(--warn-line)}
+  .card.info{border-color:var(--info-line)}
+  .card.info .card-h{background:var(--info-bg);color:var(--info);border-bottom-color:var(--info-line)}
+  .card-b p{color:var(--ink);max-width:64ch}
+  .card-b p + p{margin-top:8px}
+
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;font-size:13px}
+  .kv dt{color:var(--faint);font-weight:600}
+  .kv dd{color:var(--ink);font-weight:500}
+  .kv dd code{font-size:12px;background:var(--paper);border:1px solid var(--line-soft);border-radius:4px;padding:0 5px}
+
+  pre.code{background:#221E1D;color:#EFEAE7;border-radius:10px;font-size:12px;line-height:1.6;overflow-x:auto;position:relative}
+  pre.code .code-cap{display:flex;align-items:center;gap:8px;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.05em;color:#B7ADA8;padding:8px 14px;border-bottom:1px solid #3A3432;text-transform:uppercase}
+  pre.code code{display:block;padding:12px 14px}
+  pre.code .k{color:#F2B8B5}.code .s{color:#A5D6A7}.code .n{color:#90CAF9}
+
+  .timeline{display:flex;flex-direction:column}
+  .tl-step{display:flex;gap:12px;position:relative;padding-bottom:14px}
+  .tl-step:last-child{padding-bottom:0}
+  .tl-step::before{content:'';position:absolute;left:8px;top:20px;bottom:0;width:2px;background:var(--line-soft)}
+  .tl-step:last-child::before{display:none}
+  .tl-dot{width:18px;height:18px;border-radius:99px;flex:none;display:grid;place-items:center;margin-top:1px;background:var(--line);z-index:1}
+  .tl-step.done .tl-dot{background:var(--ok)}
+  .tl-step.done .tl-dot::after{content:'';width:6px;height:3px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(0,-1px)}
+  .tl-step.now .tl-dot{background:var(--warn-bg);border:2px solid var(--warn)}
+  .tl-step.deny .tl-dot{background:var(--red)}
+  .tl-step.deny .tl-dot::after{content:'×';color:#fff;font-weight:700;font-size:12px;line-height:1}
+  .tl-txt b{display:block;font-size:13px;font-weight:700}
+  .tl-txt span{font-size:12px;color:var(--faint)}
+
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .act{border-radius:8px;padding:8px 15px;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  .act:hover{border-color:var(--faint)}
+  .act.primary{background:var(--red);border-color:var(--red);color:#fff}
+  .act.primary:hover{background:var(--red-deep)}
+
+  .wiring{display:none;flex-wrap:wrap;gap:6px}
+  body.show-wiring .wiring{display:flex}
+  .tool{align-self:flex-start;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12.5px;max-width:100%}
+  .tool summary{list-style:none;display:flex;align-items:center;gap:8px;padding:5px 10px;color:var(--body-c);cursor:pointer;background:var(--paper)}
+  .tool summary::-webkit-details-marker{display:none}
+  .tool summary svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+  .tool summary b{font-weight:700}
+  .tool summary .chev{color:var(--faint);font-size:10px;transition:transform .15s}
+  .tool[open] summary .chev{transform:rotate(180deg)}
+  .tool .tb{padding:8px 10px;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11.5px;color:var(--body-c)}
+  .tool.write summary{background:var(--red-tint);color:var(--red-deep)}
+  .confirm{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+  .confirm .c-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .confirm .c-h .ic{width:22px;height:22px;border-radius:6px;background:var(--red);display:grid;place-items:center;flex:none}
+  .confirm .c-h .ic svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .confirm.done .c-h .ic{background:var(--ok)}
+  .confirm .c-h b{font-size:13.5px}
+  .confirm .c-h .eb{font-size:11px;color:var(--faint);margin-left:auto;white-space:nowrap}
+  .confirm .c-b{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  .confirm .c-b p{font-size:13.5px;color:var(--ink)}
+  .confirm dl{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;font-size:13px}
+  .confirm dt{color:var(--faint);font-weight:600;font-size:12px}
+  .confirm .c-f{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+  .confirm .c-f .note{font-size:12px;color:var(--faint);margin-left:auto;text-align:right}
+  .confirm .go{background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:8px}
+  .confirm .go:hover{background:var(--red-deep)}
+  .confirm .steps{display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .confirm .step{display:flex;align-items:center;gap:9px;color:var(--faint)}
+  .confirm .step i{width:14px;height:14px;border-radius:99px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+  .confirm .step.on{color:var(--ink)} .confirm .step.on i{border-color:var(--warn);border-top-color:transparent;animation:spin .8s linear infinite}
+  .confirm .step.ok{color:var(--ink)} .confirm .step.ok i{background:var(--ok);border-color:var(--ok)}
+  .confirm .step.ok i::after{content:'';width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .msg.event{justify-content:center}
+  .ev{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--body-c);padding:4px 12px;border-radius:99px;background:var(--paper);border:1px solid var(--line-soft)}
+  .ev i{width:7px;height:7px;border-radius:99px;background:var(--faint)}
+  .ev.ok i{background:var(--ok)} .ev.warn i{background:var(--warn)} .ev.info i{background:var(--info)} .ev.deny i{background:var(--red)}
+  .ev time{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .detected{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:8px 12px 0}
+  .detected .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .cloud-pill .det{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--faint);margin-left:2px}
+  .paste-demo{color:var(--info);font-weight:600;font-size:inherit}
+  .attn{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--body-c);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%;text-align:left;margin-top:14px}
+  .attn i{width:8px;height:8px;border-radius:99px;background:var(--red);flex:none}
+  .attn b{color:var(--ink)}
+  .attn .go{margin-left:auto;font-weight:700;color:var(--red);white-space:nowrap}
+  .wire{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--info);background:var(--info-bg);border:1px dashed var(--info-line);border-radius:6px;padding:2px 8px}
+  .wire.new{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+
+  .snow{border:1px solid var(--line);border-left:4px solid #6BB53A;border-radius:10px;background:var(--surface);padding:13px 15px;display:flex;gap:13px;align-items:flex-start}
+  .snow .sn-logo{width:34px;height:34px;border-radius:8px;background:#173B2C;color:#fff;display:grid;place-items:center;font-size:9px;font-weight:800;letter-spacing:.02em;flex:none}
+  .snow h4{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .snow h4 code{font-size:12px;color:var(--info);background:var(--info-bg);border-radius:4px;padding:0 6px}
+  .snow p{font-size:12.5px;color:var(--body-c);margin-top:3px;max-width:58ch}
+
+  .finding{display:flex;gap:10px;align-items:baseline;font-size:13px}
+  .sev{font-size:10px;font-weight:800;letter-spacing:.06em;border-radius:5px;padding:2px 7px;flex:none}
+  .sev.high{background:var(--red);color:#fff}
+  .sev.med{background:var(--warn);color:#fff}
+
+  .diagram{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px;overflow-x:auto}
+  .diagram svg{display:block;min-width:560px}
+
+  .typing{display:flex;gap:5px;padding:8px 2px}
+  .typing i{width:7px;height:7px;border-radius:99px;background:#C9BFBA;animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+  /* Bottom composer (conversation view) */
+  .composer-dock{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:12px 24px 12px}
+  .composer-dock .composer-box{max-width:780px;margin:0 auto}
+  .compose-note{font-size:11px;color:var(--faint);text-align:center;margin-top:8px;max-width:780px;margin-left:auto;margin-right:auto}
+
+  /* Build-notes panel */
+  .panel-scrim{position:fixed;inset:0;background:rgba(31,27,26,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+  .panel{position:fixed;top:0;right:0;bottom:0;width:min(480px,92vw);background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(31,27,26,.14);transform:translateX(105%);transition:transform .25s ease;z-index:41;display:flex;flex-direction:column}
+  body.notes-open .panel{transform:none}
+  body.notes-open .panel-scrim{opacity:1;pointer-events:auto}
+  .panel-h{padding:18px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+  .panel-h h2{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .panel-h p{font-size:12.5px;color:var(--body-c);margin-top:3px}
+  .panel-close{margin-left:auto;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:16px;color:var(--body-c);flex:none}
+  .panel-b{flex:1;overflow-y:auto;padding:16px 22px 28px}
+  .map-row{padding:12px 0;border-bottom:1px solid var(--line-soft)}
+  .map-row h4{font-size:13px;font-weight:700}
+  .map-row p{font-size:12.5px;color:var(--body-c);margin:4px 0 7px;max-width:52ch}
+  .map-row .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .eq{border-collapse:collapse;font-size:12px;width:100%;min-width:520px}
+  .eq th,.eq td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+  .eq th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);background:var(--paper);white-space:nowrap}
+  .eq td:first-child{font-weight:700;white-space:nowrap}
+  .eq .dot{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:5px;vertical-align:1px}
+  .panel-note{margin-top:16px;background:var(--info-bg);border:1px solid var(--info-line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--info)}
+  .panel-note b{display:block;margin-bottom:3px}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+  }
+  @media (max-width:860px){
+    .sidebar{display:none}
+    .brand-sub{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.6C.4 8.4 2.2 4.7 5.8 4.1c2.1-.4 4.3.5 6.2 2.6 1.9-2.1 4.1-3 6.2-2.6 3.6.6 5.4 4.3 3.8 7.3C19.5 16.1 12 21 12 21z"/></svg></span>
+    <div>
+      <div class="brand-name">Ask CSS <span class="beta">PREVIEW</span></div>
+      <div class="brand-sub">Cloud Security Services · CVS Health</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="notes-btn" id="notesBtn">How it's built</button>
+    <span class="avatar" title="Raju G — signed in via SAML">RG</span>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="sidebar" aria-label="Ask CSS workspace">
+    <div class="side-top">
+      <button class="new-conv" id="newConv"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 2v10M2 7h10"/></svg>New conversation</button>
+      <button class="nav-item" id="myReq" aria-current="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M16 15l2 2 4-4"/></svg><span>My Requests</span><span class="count" id="reqCount"></span></button>
+    </div>
+
+    <div class="side-label">Recent conversations</div>
+    <div class="filters" id="filters" role="group" aria-label="Filter conversations by cloud"></div>
+    <div class="conv-scroll" id="convList"></div>
+    <div class="side-foot">Conversations are saved — reopen any request and continue where you left off.</div>
+  </nav>
+
+  <main class="main">
+    <div class="thread-wrap" id="threadWrap">
+
+      <!-- My Requests -->
+      <section class="requests" id="requests" hidden></section>
+
+      <!-- ChatGPT-style home -->
+      <section class="hero" id="hero">
+        <span class="hero-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.6C.4 8.4 2.2 4.7 5.8 4.1c2.1-.4 4.3.5 6.2 2.6 1.9-2.1 4.1-3 6.2-2.6 3.6.6 5.4 4.3 3.8 7.3C19.5 16.1 12 21 12 21z"/></svg></span>
+        <h1>What can I help you secure today?</h1>
+        <p class="sub" id="heroSub"></p>
+
+        <div class="composer-box" data-menu-dir="down">
+          <form class="input-row">
+            <button type="button" class="cloud-pill" aria-expanded="false" aria-haspopup="menu"></button>
+            <input type="text" aria-label="Message Ask CSS">
+            <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.4-7.1L3 11.5z"/></svg></button>
+          </form>
+          <div class="cloud-menu down" role="menu"></div>
+          <div class="detected" hidden></div>
+        </div>
+
+        <p class="compose-note hero-note">Ask CSS reads first and asks before it changes anything. <button type="button" class="paste-demo">Paste a sample denial</button></p>
+        <div id="attn"></div>
+
+        <div class="cap-row-label" id="capLabel"></div>
+        <div class="cap-chips" id="capChips"></div>
+
+        <div class="cap-row-label">Or try asking</div>
+        <div class="try-chips" id="tryChips"></div>
+      </section>
+
+      <!-- Conversation thread -->
+      <section class="thread" id="thread" hidden aria-live="polite"></section>
+    </div>
+
+    <!-- Docked composer (conversation view) -->
+    <div class="composer-dock" id="composerDock" hidden>
+      <div class="composer-box" data-menu-dir="up">
+        <form class="input-row">
+          <button type="button" class="cloud-pill" aria-expanded="false" aria-haspopup="menu"></button>
+          <input type="text" aria-label="Message Ask CSS">
+          <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.4-7.1L3 11.5z"/></svg></button>
+        </form>
+        <div class="cloud-menu up" role="menu"></div>
+        <div class="detected" hidden></div>
+      </div>
+      <p class="compose-note">Ask CSS runs governed workflows — role creation, service requests, and remediations follow the same approvals as the portal. <button type="button" class="paste-demo">Paste a sample denial</button></p>
+    </div>
+  </main>
+</div>
+
+<!-- Build notes panel -->
+<div class="panel-scrim" id="panelScrim"></div>
+<aside class="panel" aria-label="How Ask CSS is built">
+  <div class="panel-h">
+    <div>
+      <h2>How Ask CSS is built</h2>
+      <p>A chat surface over the IAM portal's existing APIs, controls, and data — not a new backend.</p>
+    </div>
+    <button class="panel-close" id="panelClose" aria-label="Close">×</button>
+  </div>
+  <div class="panel-b">
+    <div class="map-row">
+      <h4>Same five capabilities in every cloud</h4>
+      <p>The cloud selector changes vocabulary and adapters, never the shape of the experience. Each row is one tool in the orchestrator; the adapter supplies the provider-specific implementation.</p>
+      <div style="overflow-x:auto"><table class="eq">
+        <thead><tr><th>Capability</th><th><span class="dot" style="background:var(--aws)"></span>AWS</th><th><span class="dot" style="background:var(--gcp)"></span>GCP</th><th><span class="dot" style="background:var(--azure)"></span>Azure</th></tr></thead>
+        <tbody>
+          <tr><td>Identity &amp; role creation</td><td>IAM role · policy generate/validate · StackSet apply</td><td>Service account · IAM binding (dataset/resource scoped) · Workload Identity</td><td>RBAC role · managed identity · PIM eligibility</td></tr>
+          <tr><td>Denial diagnosis</td><td>SCP explicit deny · permission boundary · resource policy</td><td>Org Policy constraint · IAM deny policy · folder inheritance</td><td>Azure Policy deny · RBAC deny assignment · management-group inheritance</td></tr>
+          <tr><td>Findings &amp; auto remediation</td><td>resource-scanner + Security Hub · Step Functions runbooks</td><td>Security Command Center · same runbooks via GCP adapter</td><td>Defender for Cloud + Azure Policy compliance · same runbooks via Azure adapter</td></tr>
+          <tr><td>Cloud Security Support Request (ServiceNow)</td><td colspan="3">Anything the portal can't do itself: service vetting, exceptions, baseline services, escalations. Ask CSS fills the catalog item and attaches the conversation; the RITM is the fulfillment and its status flows back into the chat.</td></tr>
+          <tr><td>Documentation</td><td colspan="3">One Bedrock Knowledge Base, three doc corpora. Answers cite the passage; unresolved questions escalate with a summary.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="map-row">
+      <h4>Cloud context selector</h4>
+      <p>The selector works like a model picker, but chooses the <b>provider adapter</b>: it scopes terminology, suggested actions, and — critically — which backend APIs, controls, and workflows every message routes to.</p>
+      <div class="tags"><span class="wire new">NEW provider adapters (aws / gcp / azure)</span><span class="wire">one conversation schema</span></div>
+    </div>
+    <div class="map-row">
+      <h4>Intent routing — Bedrock tool use, not a classifier</h4>
+      <p>The orchestrator Lambda gives Bedrock one <b>tool per backend capability</b>. The model picks the tool, extracts parameters from the conversation (account, app, permissions), and asks a follow-up question when something is missing — no separate NLU service.</p>
+      <div class="tags"><span class="wire">diagnose_scp_denial → scp-chat KB</span><span class="wire">create_iam_role_request → POST /requests</span><span class="wire">create_servicenow_request → SNOW</span><span class="wire">get_request_status → GET /requests/{id}</span><span class="wire">run_remediation → Step Functions</span><span class="wire">search_security_docs → KB</span></div>
+    </div>
+    <div class="map-row">
+      <h4>Staying under the 30-second gateway limit</h4>
+      <p>Messages are <b>asynchronous</b>: the gateway call returns 202 in under a second, the agent loop runs in a worker Lambda (15-min limit), and the UI polls or gets a WebSocket push. Long workflows keep the existing Step Functions + DDB-stream path.</p>
+      <div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 6px;margin-top:4px">
+        <svg viewBox="0 0 420 430" style="width:100%;display:block" role="img" aria-label="Async message flow: gateway returns 202, orchestrator runs the tool loop, UI polls the conversations table">
+          <defs><marker id="par" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#847C78"/></marker></defs>
+          <g font-family="Public Sans,sans-serif" font-weight="600" font-size="11">
+            <rect x="110" y="6" width="200" height="32" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="210" y="26" text-anchor="middle" fill="#1F1B1A">User message</text>
+            <line x1="210" y1="38" x2="210" y2="50" stroke="#847C78" stroke-width="1.4" marker-end="url(#par)"/>
+
+            <rect x="60" y="52" width="300" height="46" rx="8" fill="#FBECEC" stroke="#EFC4C4"/>
+            <text x="210" y="71" text-anchor="middle" fill="#8F0000">API Gateway — POST /messages</text>
+            <text x="210" y="87" text-anchor="middle" fill="#8F0000" font-weight="400" font-size="9.5">returns 202 in &lt;1s · the 30s limit is never hit</text>
+            <line x1="210" y1="98" x2="210" y2="110" stroke="#847C78" stroke-width="1.4" marker-end="url(#par)"/>
+
+            <rect x="60" y="112" width="300" height="60" rx="8" fill="#EEF3F9" stroke="#C9D9EC"/>
+            <text x="210" y="132" text-anchor="middle" fill="#2C5C94">SQS → Orchestrator Lambda</text>
+            <text x="210" y="147" text-anchor="middle" fill="#2C5C94" font-weight="400" font-size="9.5">Bedrock tool-use loop · Guardrail applied</text>
+            <text x="210" y="161" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">15-min Lambda limit — minutes of headroom</text>
+            <line x1="210" y1="172" x2="210" y2="184" stroke="#847C78" stroke-width="1.4" marker-end="url(#par)"/>
+
+            <rect x="10" y="188" width="94" height="44" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="57" y="206" text-anchor="middle" fill="#1F1B1A" font-size="9.5">scp-chat</text>
+            <text x="57" y="220" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">Bedrock KB</text>
+            <rect x="112" y="188" width="94" height="44" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="159" y="206" text-anchor="middle" fill="#1F1B1A" font-size="9.5">/policies</text>
+            <text x="159" y="220" text-anchor="middle" fill="#1F1B1A" font-size="9.5">/requests</text>
+            <rect x="214" y="188" width="94" height="44" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="261" y="206" text-anchor="middle" fill="#1F1B1A" font-size="9.5">ServiceNow</text>
+            <text x="261" y="220" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">RITM / INC</text>
+            <rect x="316" y="188" width="94" height="44" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="363" y="206" text-anchor="middle" fill="#1F1B1A" font-size="9.5">remediation</text>
+            <text x="363" y="220" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">Step Functions</text>
+            <text x="210" y="245" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">each tool call &lt; 30s — existing APIs, unchanged</text>
+            <line x1="210" y1="250" x2="210" y2="262" stroke="#847C78" stroke-width="1.4" marker-end="url(#par)"/>
+
+            <rect x="60" y="264" width="300" height="46" rx="8" fill="#EAF5EE" stroke="#BFDFCB"/>
+            <text x="210" y="283" text-anchor="middle" fill="#196C3D">ask-css-conversations table</text>
+            <text x="210" y="299" text-anchor="middle" fill="#196C3D" font-weight="400" font-size="9.5">assistant message + typed blocks (cards)</text>
+            <line x1="210" y1="310" x2="210" y2="322" stroke="#847C78" stroke-width="1.4" marker-end="url(#par)"/>
+
+            <rect x="60" y="324" width="300" height="46" rx="8" fill="#FFFFFF" stroke="#E7E2DE"/>
+            <text x="210" y="343" text-anchor="middle" fill="#1F1B1A">Chat UI renders block types</text>
+            <text x="210" y="359" text-anchor="middle" fill="#847C78" font-weight="400" font-size="9.5">polling GET /messages · or WebSocket push</text>
+
+            <rect x="60" y="382" width="300" height="42" rx="8" fill="#FBF3E2" stroke="#EBD9AE"/>
+            <text x="210" y="399" text-anchor="middle" fill="#9A6200" font-size="10.5">Long-running workflows (minutes–days)</text>
+            <text x="210" y="414" text-anchor="middle" fill="#9A6200" font-weight="400" font-size="9.5">approvals · provisioning · SNOW — unchanged</text>
+            <path d="M360 403 L390 403 L390 287 L365 287" fill="none" stroke="#9A6200" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#par)"/>
+            <text x="404" y="345" text-anchor="middle" fill="#9A6200" font-weight="400" font-size="9" transform="rotate(-90 404 345)">DDB stream → live status</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="map-row">
+      <h4>Chat engine &amp; documentation answers</h4>
+      <p>Extends the existing <b>scp-chat</b> Lambda pattern — Amazon Bedrock with the CSS Knowledge Base, plus the Bedrock Guardrail already used for policy generation.</p>
+      <div class="tags"><span class="wire">scp-chat · Bedrock KB</span><span class="wire">Bedrock Guardrail</span></div>
+    </div>
+    <div class="map-row">
+      <h4>IAM role creation &amp; permission controls</h4>
+      <p>Chat intake produces the same payload the wizard produces today. Nothing bypasses governance: request-processor validates, controls auto-deny privileged permissions, role-executor applies via StackSets.</p>
+      <div class="tags"><span class="wire">POST /policies/generate</span><span class="wire">POST /policies/validate</span><span class="wire">POST /requests</span><span class="wire">role-executor · StackSets</span><span class="wire">Access Analyzer</span></div>
+    </div>
+    <div class="map-row">
+      <h4>Requests, approvals &amp; status</h4>
+      <p>Status cards read the <b>requests</b> table (StatusIndex / UserIdIndex). The existing DynamoDB stream → notification-handler keeps chat status and email in sync, and creates ServiceNow records.</p>
+      <div class="tags"><span class="wire">requests table + GSIs</span><span class="wire">DDB stream → notification-handler</span><span class="wire">ServiceNow RITM/INC</span></div>
+    </div>
+    <div class="map-row">
+      <h4>Findings &amp; auto remediation</h4>
+      <p>Findings come from the resource-scanner cache in <b>global-registry</b> (<code style="font-family:var(--mono);font-size:11px">ACCT# / RES#</code> rows). Remediation runs as a Step Functions workflow, same as role creation.</p>
+      <div class="tags"><span class="wire">resource-scanner · global-registry</span><span class="wire">Step Functions</span></div>
+    </div>
+    <div class="map-row">
+      <h4>Conversation persistence &amp; analytics</h4>
+      <p>One new table modeled on <b>scp-analytics</b>: conversations keyed by <code style="font-family:var(--mono);font-size:11px">conversationId</code>, with a UserEmailIndex for "resume where I left off" and a provider attribute powering the sidebar's cloud filters.</p>
+      <div class="tags"><span class="wire new">NEW ask-css-conversations</span><span class="wire">scp-analytics (pattern)</span></div>
+    </div>
+    <div class="panel-note"><b>Escalation path</b>If an answer doesn't resolve the issue, Ask CSS summarizes the conversation and opens a pre-filled ServiceNow ticket — the user never re-explains the problem.</div>
+  </div>
+</aside>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── helpers ── */
+  var $=function(s,el){return (el||document).querySelector(s)};
+  var $$=function(s,el){return Array.prototype.slice.call((el||document).querySelectorAll(s))};
+  var esc=function(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")};
+  var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var heartSvg='<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.6C.4 8.4 2.2 4.7 5.8 4.1c2.1-.4 4.3.5 6.2 2.6 1.9-2.1 4.1-3 6.2-2.6 3.6.6 5.4 4.3 3.8 7.3C19.5 16.1 12 21 12 21z"/></svg>';
+
+  /* ── block builders ── */
+  function wiring(tags){
+    return '<div class="wiring">'+tags.map(function(t){
+      var isNew=t.indexOf('NEW ')===0;
+      return '<span class="wire'+(isNew?' new':'')+'">'+esc(t.replace('NEW ',''))+'</span>';
+    }).join('')+'</div>';
+  }
+  function codeBlock(cap,code){return '<pre class="code"><div class="code-cap">'+esc(cap)+'</div><code>'+code+'</code></pre>'}
+  function card(kind,title,bodyHtml){return '<div class="card '+kind+'"><div class="card-h">'+title+'</div><div class="card-b">'+bodyHtml+'</div></div>'}
+  function kv(pairs){return '<dl class="kv">'+pairs.map(function(p){return '<dt>'+p[0]+'</dt><dd>'+p[1]+'</dd>'}).join('')+'</dl>'}
+  function timeline(steps){
+    return '<div class="timeline">'+steps.map(function(s){
+      return '<div class="tl-step '+s.state+'"><span class="tl-dot"></span><span class="tl-txt"><b>'+s.label+'</b><span>'+s.sub+'</span></span></div>';
+    }).join('')+'</div>';
+  }
+  function actions(items){
+    return '<div class="actions">'+items.map(function(a){
+      return '<button class="act'+(a.primary?' primary':'')+'" type="button">'+a.label+'</button>';
+    }).join('')+'</div>';
+  }
+  function snow(num,title,desc){
+    return '<div class="snow"><span class="sn-logo">SNOW</span><div><h4><code>'+num+'</code>'+title+'</h4><p>'+desc+'</p></div></div>';
+  }
+
+  /* ── cloud metadata ── */
+  var CLOUDS={
+    aws:{name:'AWS',c:'var(--aws)',desc:'IAM roles · Policies & SCPs · ServiceNow · remediation',
+      sub:'Ask about IAM roles, policies, SCPs, findings, or Cloud Security services — Ask CSS runs the portal\'s governed AWS workflows behind the chat.',
+      ph:'Ask about IAM roles, SCPs, findings, or ServiceNow requests…',
+      capLabel:'AWS capabilities'},
+    gcp:{name:'GCP',c:'var(--gcp)',desc:'IAM & service accounts · Organization Policies · findings',
+      sub:'Ask about GCP IAM, service accounts, Organization Policies, or Security Command Center findings — same experience, GCP context.',
+      ph:'Ask about IAM, service accounts, org policies, or findings…',
+      capLabel:'GCP capabilities'},
+    azure:{name:'Azure',c:'var(--azure)',desc:'RBAC & PIM · Azure Policy · managed identities',
+      sub:'Ask about Azure RBAC, PIM, Azure Policy, Management Groups, or Defender findings — same experience, Azure context.',
+      ph:'Ask about RBAC, Azure Policy, managed identities, or findings…',
+      capLabel:'Azure capabilities'}
+  };
+
+  var CAP_ICONS={
+    user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>',
+    shield:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    target:'<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4.5"/></svg>',
+    doc:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>',
+    key:'<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12L20 3M16 7l3 3M13 10l2 2"/></svg>'
+  };
+
+  /* capabilities → suggested actions, per cloud (terminology changes with context) */
+  var CAPS={
+    aws:[
+      {l:'IAM Role Creation',i:'user',play:'role'},
+      {l:'SCP & Policy Denials',i:'shield',play:'scp'},
+      {l:'Auto Remediation',i:'target',play:'rem'},
+      {l:'Cloud Security Support Request',i:'list',play:'aws-sup'},
+      {l:'Documentation',i:'doc',play:'docs'}
+    ],
+    gcp:[
+      {l:'Service Account & IAM Roles',i:'user',play:'gcp-role'},
+      {l:'Org Policy & IAM Denials',i:'shield',play:'gcp'},
+      {l:'Auto Remediation',i:'target',play:'gcp-rem'},
+      {l:'Cloud Security Support Request',i:'list',play:'gcp-sup'},
+      {l:'Documentation',i:'doc',play:'gcp-docs'}
+    ],
+    azure:[
+      {l:'RBAC Roles & Managed Identities',i:'user',play:'az-mi'},
+      {l:'Azure Policy & RBAC Denials',i:'shield',play:'az-rem'},
+      {l:'Auto Remediation',i:'target',play:'az-rem'},
+      {l:'Cloud Security Support Request',i:'list',play:'az-sup'},
+      {l:'Documentation',i:'doc',play:'az-docs'}
+    ]
+  };
+
+  var SUGGESTIONS={
+    aws:[
+      {label:'Why was my EC2 launch denied by an SCP?',play:'scp'},
+      {label:'Create an IAM role for my claims-etl app',play:'role'},
+      {label:'One of our S3 buckets got flagged — help me fix it',play:'rem'},
+      {label:'Can we use a new AWS service in prod? Get it vetted',play:'aws-sup'}
+    ],
+    gcp:[
+      {label:'Why can\'t I create a service account key in prod?',play:'gcp'},
+      {label:'Give our reporting service account BigQuery read access',play:'gcp-role'},
+      {label:'A GCS bucket was flagged as public — what happened?',play:'gcp-rem'},
+      {label:'Can we use a new GCP service in prod? Get it vetted',play:'gcp-sup'}
+    ],
+    azure:[
+      {label:'Why was I denied Contributor on a prod resource group?',play:'azure'},
+      {label:'Set up Key Vault access for our AKS app without secrets',play:'az-mi'},
+      {label:'Why was our NSG flagged by Azure Policy?',play:'az-rem'},
+      {label:'Can we use a new Azure service in prod? Get it vetted',play:'az-sup'}
+    ]
+  };
+
+  /* ── conversation scripts (auto-categorized by .cloud) ── */
+  var CONVOS={
+
+    scp:{title:'ec2:RunInstances denied by SCP',cloud:'aws',when:'Today · 9:41 AM',pill:['ok','RESOLVED'],
+      messages:[
+        {role:'user',html:'My deploy just failed in <code>210987654321</code> with:<br><code>User: arn:aws:sts::210987654321:assumed-role/css-app-deployer/raju.g is not authorized to perform: ec2:RunInstances on resource: arn:aws:ec2:eu-west-1... with an explicit deny in a service control policy</code>'},
+        {role:'assistant',blocks:[
+          '<p>This is an <strong>organization-level deny</strong>, not a problem with your role. Account <code>210987654321</code> sits in the <strong>Workload-Prod OU</strong>, which carries the SCP <code>css-scp-region-restriction</code> — EC2 may only run in <strong>us-east-1</strong> and <strong>us-west-2</strong>. Your deploy targeted <code>eu-west-1</code>, so the SCP\'s explicit deny overrides every allow in your identity policy.</p>',
+          codeBlock('css-scp-region-restriction · statement 2 of 3',
+'{\n  <span class="k">"Sid"</span>: <span class="s">"DenyEC2OutsideApprovedRegions"</span>,\n  <span class="k">"Effect"</span>: <span class="s">"Deny"</span>,\n  <span class="k">"Action"</span>: [<span class="s">"ec2:RunInstances"</span>, <span class="s">"ec2:StartInstances"</span>],\n  <span class="k">"Resource"</span>: <span class="s">"*"</span>,\n  <span class="k">"Condition"</span>: {\n    <span class="k">"StringNotEquals"</span>: {\n      <span class="s">"aws:RequestedRegion"</span>: [<span class="s">"us-east-1"</span>, <span class="s">"us-west-2"</span>]\n    }\n  }\n}'),
+          card('info','WHY YOUR REQUEST WAS DENIED',
+            '<p>Policy evaluation order: your role <code>css-app-deployer</code> <em>does</em> allow <code>ec2:RunInstances</code> — but an SCP explicit deny always wins. No change to the role can fix this; only the region can change, or the SCP itself via an approved exception.</p>'),
+          '<p><strong>Fastest fix:</strong> point your pipeline at <code>us-east-1</code>. If eu-west-1 is a real business need (data residency, DR), I can raise an SCP exception request for Cloud Security review.</p>',
+          actions([{label:'Show my pipeline region config'},{label:'Request SCP exception'}]),
+          wiring(['scp-chat · Bedrock KB','GET /accounts (OU lookup)','scp-analytics table'])
+        ]},
+        {role:'user',html:'Got it — switching to us-east-1. Thanks!'},
+        {role:'assistant',blocks:[
+          '<p>Done — I\'ve logged this diagnosis so the team can see eu-west-1 demand. If the deploy fails again after the region change, reply here and I\'ll look at the next layer (permission boundary, then resource policy).</p>',
+          wiring(['scp-analytics table (interaction logged)'])
+        ]}
+      ]},
+
+    role:{title:'IAM role for claims-etl (S3 + Glue)',cloud:'aws',when:'Today · 8:16 AM',pill:['warn','PENDING APPROVAL'],
+      messages:[
+        {role:'user',html:'I need an IAM role in account <code>314159265358</code> for our <code>claims-etl</code> app. It needs to read the claims S3 buckets, run Glue jobs, and full IAM admin so we can manage our own service users.'},
+        {role:'assistant',blocks:[
+          '<p>I can set most of that up. Here\'s what I captured — but one part fails our security controls before it even reaches approval:</p>',
+          card('info','REQUEST INTAKE',kv([
+            ['Account','<code>314159265358</code> (claims-prod · Workload-Prod OU)'],
+            ['Application','claims-etl <span class="pill info">APP-04412</span>'],
+            ['Requested access','S3 read (claims buckets) · Glue job execution · <strong>iam:* (full admin)</strong>'],
+            ['Use case','Nightly claims ingestion and transform']
+          ])),
+          card('deny','DENIED BY CONTROL CSS-CTRL-004 — ADMINISTRATIVE IAM PERMISSIONS',
+            '<p><code>iam:*</code> grants user/role creation, policy attachment, and credential management — administrative actions that application roles are prohibited from holding. This control auto-rejects the request; approvers never see it and can\'t override it in the portal either.</p><p><strong>What you actually need:</strong> service users are managed through the portal\'s user-executor path, so your app doesn\'t need IAM write at all. If the app must <em>read</em> its own role config, scoped <code>iam:GetRole</code>/<code>iam:ListRolePolicies</code> on its own ARN is permitted.</p>'),
+          '<p>Want me to rebuild the request with the compliant scope — S3 read + Glue + read-only IAM on the role itself?</p>',
+          actions([{label:'Yes, use the compliant scope',primary:true},{label:'Explain CSS-CTRL-004'}]),
+          wiring(['request-processor (guardrail pre-check)','controls: CSS-CTRL-004','POST /policies/validate'])
+        ]},
+        {role:'user',html:'Yes, go with the compliant scope.'},
+        {role:'assistant',blocks:[
+          '<p>Here\'s the least-privilege policy I generated. Access Analyzer validation passed with <strong>0 findings</strong> — buckets are pinned to the claims prefix and Glue is scoped to your app\'s job namespace:</p>',
+          codeBlock('Generated policy · css-claims-etl-prod (excerpt)',
+'{\n  <span class="k">"Statement"</span>: [\n    {\n      <span class="k">"Sid"</span>: <span class="s">"ClaimsBucketsRead"</span>,\n      <span class="k">"Effect"</span>: <span class="s">"Allow"</span>,\n      <span class="k">"Action"</span>: [<span class="s">"s3:GetObject"</span>, <span class="s">"s3:ListBucket"</span>],\n      <span class="k">"Resource"</span>: [\n        <span class="s">"arn:aws:s3:::css-claims-prod-*"</span>,\n        <span class="s">"arn:aws:s3:::css-claims-prod-*/*"</span>\n      ]\n    },\n    {\n      <span class="k">"Sid"</span>: <span class="s">"GlueJobsScoped"</span>,\n      <span class="k">"Effect"</span>: <span class="s">"Allow"</span>,\n      <span class="k">"Action"</span>: [<span class="s">"glue:StartJobRun"</span>, <span class="s">"glue:GetJobRun"</span>],\n      <span class="k">"Resource"</span>: <span class="s">"arn:aws:glue:us-east-1:314159265358:job/claims-etl-*"</span>\n    }\n  ]\n}'),
+          wiring(['POST /policies/generate (Bedrock + Guardrail)','POST /policies/validate · Access Analyzer'])
+        ]},
+        {role:'confirm',id:'req-role',title:'Create request REQ-2026-08417 for css-claims-etl-prod',what:'Submit the generated policy. This creates the request record, opens the linked ServiceNow ticket, and routes it to the claims-prod account owners.',reversible:'<span class="pill ok">YES</span> withdraw any time before approval',approvals:'claims-prod account owners, SLA 1 business day',steps:[['Request record written','requests table'],['RITM opened','ServiceNow'],['Approval routed','account owners']]},
+        {role:'assistant',blocks:[
+          card('ok','REQUEST CREATED — REQ-2026-08417',timeline([
+            {state:'done',label:'Submitted via Ask CSS',sub:'Today 8:19 AM · raju.g'},
+            {state:'done',label:'Security controls passed',sub:'CSS-CTRL-001…012 · Access Analyzer: 0 findings'},
+            {state:'now',label:'Approval pending — claims-prod account owners',sub:'SLA 1 business day · you\'ll be notified here and by email'},
+            {state:'',label:'Provision via StackSet',sub:'role-executor applies to 314159265358'}
+          ])),
+          snow('RITM6248391','IAM role request — css-claims-etl-prod','Created automatically and linked to REQ-2026-08417. Status stays in sync with this conversation.'),
+          actions([{label:'Notify me on approval',primary:true},{label:'View full policy JSON'}]),
+          wiring(['POST /requests','requests table · StatusIndex','DDB stream → notification-handler','ServiceNow RITM'])
+        ]},
+        {role:'event',kind:'info',text:'RITM6248391 opened and linked to REQ-2026-08417',when:'8:19 AM'},
+        {role:'event',kind:'warn',text:'Waiting on approval · claims-prod account owners',when:'8:20 AM'}
+      ]},
+
+    svc:{title:'GuardDuty + Security Hub for new account',cloud:'aws',when:'Yesterday · 4:02 PM',pill:['info','IN PROGRESS'],
+      messages:[
+        {role:'user',html:'We just got account <code>509314112846</code> for the pharmacy-api team. Can you enable the Cloud Security baseline on it?'},
+        {role:'assistant',blocks:[
+          '<p>Yes — that account is onboarded in the portal\'s enabled-accounts registry, so I can order the <strong>Cloud Security Baseline</strong> service for it. The baseline includes:</p>',
+          '<ul><li><strong>GuardDuty</strong> — threat detection, findings routed to the CSS SOC</li><li><strong>Security Hub</strong> — CIS AWS Foundations v3.0 + CVS custom standards</li><li><strong>Config recorder</strong> + conformance packs</li><li><strong>Resource scanner</strong> enrollment (3× daily inventory)</li></ul>',
+          card('info','SERVICE REQUEST DETAILS',kv([
+            ['Service','Cloud Security Baseline v3'],
+            ['Target account','<code>509314112846</code> (pharmacy-api-dev)'],
+            ['Requested by','raju.g (verified via SAML)'],
+            ['Deployment','StackSet from master · ~20 min after approval']
+          ])),
+          actions([{label:'What does it cost the account?'}]),
+          wiring(['global-registry · CONFIG#ENABLED_ACCOUNTS','GET /accounts'])
+        ]},
+        {role:'confirm',id:'svc-base',title:'Order Cloud Security Baseline v3 for 509314112846',what:'Open the ServiceNow request with the details above. Detective services only; nothing in the account changes until the CSS queue approves.',reversible:'<span class="pill warn">PARTLY</span> services can be disabled by a follow-up request',approvals:'CSS services queue, auto-approved for dev accounts',steps:[['RITM opened','ServiceNow'],['Approval routed','CSS services queue']]},
+        {role:'assistant',blocks:[
+          snow('RITM6249102','Cloud Security Baseline v3 — 509314112846','Opened with the details above. Approval routed to the Cloud Security services queue.'),
+          card('warn','STATUS — IN PROGRESS',timeline([
+            {state:'done',label:'Request submitted',sub:'Yesterday 4:04 PM'},
+            {state:'done',label:'CSS queue approved',sub:'Yesterday 4:51 PM · auto-approved for dev accounts'},
+            {state:'now',label:'StackSet deployment running',sub:'GuardDuty ✓ · Security Hub ✓ · Config in progress'},
+            {state:'',label:'Verification scan',sub:'resource-scanner confirms baseline resources'}
+          ])),
+          '<p>Each service posts here as it comes up — this conversation stays linked to the request.</p>',
+          wiring(['POST /requests','role-executor · StackSets','requests table','ServiceNow RITM'])
+        ]},
+        {role:'event',kind:'ok',text:'GuardDuty enabled in 509314112846',when:'4:58 PM'},
+        {role:'event',kind:'ok',text:'Security Hub enabled · CIS 3.0 + CVS standards',when:'5:06 PM'},
+        {role:'event',kind:'warn',text:'Config recorder deploying · conformance packs pending',when:'5:07 PM'}
+      ]},
+
+    rem:{title:'Public S3 bucket finding — pharmacy-exports',cloud:'aws',when:'Yesterday · 11:20 AM',pill:['ok','REMEDIATED'],
+      messages:[
+        {role:'user',html:'I got an email that one of our buckets was flagged. What\'s going on and how do I fix it?'},
+        {role:'assistant',blocks:[
+          '<p>One open finding is assigned to your team:</p>',
+          card('deny','FINDING CSS-F-31882',
+            '<div class="finding"><span class="sev high">HIGH</span><p><code>css-pharmacy-exports-prod</code> in <code>314159265358</code> — <strong>Block Public Access is disabled</strong> and the bucket policy allows <code>s3:GetObject</code> to <code>Principal: *</code>. First seen by the resource scanner yesterday 6:00 AM.</p></div>'),
+          '<p><strong>Why it was flagged:</strong> CVS control CSS-CTRL-021 requires Block Public Access on every bucket; PHI-adjacent workloads (pharmacy) additionally prohibit any anonymous principal. Here\'s the offending statement in the current bucket policy:</p>',
+          codeBlock('Current bucket policy · statement 3',
+'{\n  <span class="k">"Effect"</span>: <span class="s">"Allow"</span>,\n  <span class="k">"Principal"</span>: <span class="s">"*"</span>,\n  <span class="k">"Action"</span>: <span class="s">"s3:GetObject"</span>,\n  <span class="k">"Resource"</span>: <span class="s">"arn:aws:s3:::css-pharmacy-exports-prod/*"</span>\n}'),
+          card('info','RECOMMENDED REMEDIATION (SUPPORTED · AUTO)',
+            '<p>1. Re-enable all four Block Public Access settings.<br>2. Remove the anonymous statement; replace with the partner-access pattern (CloudFront OAC + signed URLs) if external delivery is required.<br>3. Verify with a scanner re-check.</p><p>CloudTrail shows <strong>no anonymous reads in the last 90 days</strong>, so this is safe to apply now.</p>'),
+          actions([{label:'Who changed it? (CloudTrail)'},{label:'Snooze 24h with justification'}]),
+          wiring(['resource-scanner · global-registry RES# rows','scp-chat · Bedrock KB (control docs)'])
+        ]},
+        {role:'confirm',id:'rem-s3',title:'Run remediation on css-pharmacy-exports-prod',what:'Enable all four Block Public Access settings and remove bucket policy statement 3 (the anonymous <code>s3:GetObject</code>).',reversible:'<span class="pill ok">YES</span> previous policy versioned, rollback in one step',approvals:'None. Owners may self-remediate supported findings',steps:[['Workflow started','Step Functions'],['Block Public Access enabled (4/4)',''],['Anonymous statement removed',''],['Scanner verification','']]},
+        {role:'assistant',blocks:[
+          card('ok','REMEDIATION COMPLETE — CSS-F-31882',timeline([
+            {state:'done',label:'Workflow started',sub:'Step Functions · remediation/s3-public-access'},
+            {state:'done',label:'Block Public Access enabled (4/4)',sub:'11:24 AM'},
+            {state:'done',label:'Anonymous policy statement removed',sub:'11:24 AM · previous policy versioned for rollback'},
+            {state:'done',label:'Scanner verification passed',sub:'11:26 AM · finding closed'}
+          ])),
+          '<p>Closed. The change is recorded in the audit log, and the previous policy is retained if you need a rollback. If a partner does need read access to these exports, ask me and I\'ll set up the signed-URL pattern properly.</p>',
+          wiring(['Step Functions remediation workflow','GET /audit/logs','requests table (remediation record)'])
+        ]}
+      ]},
+
+    docs:{title:'How cross-account provisioning works',cloud:'aws',when:'Monday · 2:35 PM',pill:['info','ESCALATED'],
+      messages:[
+        {role:'user',html:'I read the cross-account provisioning doc but I still don\'t get how my role ends up in a child account. Can you explain it simply?'},
+        {role:'assistant',blocks:[
+          '<p>Here\'s the whole journey of your role request — four hops, all inside CVS\'s master-account guardrails:</p>',
+          '<div class="diagram"><svg viewBox="0 0 640 170" role="img" aria-label="Provisioning flow: request to approval to StackSet to child account"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#847C78"/></marker></defs><g font-family="Public Sans,sans-serif" font-size="12" font-weight="600"><rect x="8" y="52" width="130" height="58" rx="10" fill="#FBECEC" stroke="#EFC4C4"/><text x="73" y="76" text-anchor="middle" fill="#8F0000">Your request</text><text x="73" y="93" text-anchor="middle" fill="#8F0000" font-weight="400" font-size="10.5">Ask CSS / portal</text><rect x="172" y="52" width="140" height="58" rx="10" fill="#FFFFFF" stroke="#E7E2DE"/><text x="242" y="70" text-anchor="middle" fill="#1F1B1A">Controls +</text><text x="242" y="86" text-anchor="middle" fill="#1F1B1A">approval</text><text x="242" y="101" text-anchor="middle" fill="#847C78" font-weight="400" font-size="10.5">request-processor</text><rect x="346" y="52" width="140" height="58" rx="10" fill="#FFFFFF" stroke="#E7E2DE"/><text x="416" y="70" text-anchor="middle" fill="#1F1B1A">StackSet apply</text><text x="416" y="86" text-anchor="middle" fill="#1F1B1A">from master</text><text x="416" y="101" text-anchor="middle" fill="#847C78" font-weight="400" font-size="10.5">role-executor</text><rect x="520" y="52" width="112" height="58" rx="10" fill="#EAF5EE" stroke="#BFDFCB"/><text x="576" y="76" text-anchor="middle" fill="#196C3D">Role live in</text><text x="576" y="93" text-anchor="middle" fill="#196C3D">child account</text><line x1="138" y1="81" x2="168" y2="81" stroke="#847C78" stroke-width="1.6" marker-end="url(#ar)"/><line x1="312" y1="81" x2="342" y2="81" stroke="#847C78" stroke-width="1.6" marker-end="url(#ar)"/><line x1="486" y1="81" x2="516" y2="81" stroke="#847C78" stroke-width="1.6" marker-end="url(#ar)"/><text x="320" y="20" text-anchor="middle" fill="#847C78" font-weight="400" font-size="11">Every hop is recorded in the requests table — that\'s what the status timeline reads.</text><text x="320" y="150" text-anchor="middle" fill="#847C78" font-weight="400" font-size="11">The executor uses IAM-Executor-Role (create/update only — it can never delete).</text></g></svg></div>',
+          '<ol><li><strong>You ask</strong> — chat or wizard, same payload either way.</li><li><strong>Controls run first</strong> — prohibited permissions are auto-denied; clean requests go to your account owners for approval.</li><li><strong>role-executor applies a StackSet</strong> from the master account — nobody\'s laptop credentials touch the child account.</li><li><strong>The role appears in your account</strong> and is registered in the inventory, so the dashboard and scanner know it\'s portal-owned.</li></ol>',
+          actions([{label:'Show the trust policy used'},{label:'Open the full doc'}]),
+          wiring(['scp-chat · Bedrock KB (doc corpus)','templates table (trust templates)'])
+        ]},
+        {role:'user',html:'Clearer, thanks. But my role from last week (REQ-2026-08102) shows "provisioned" and I still can\'t assume it. That doc doesn\'t cover my case.'},
+        {role:'assistant',blocks:[
+          '<p>I checked <code>REQ-2026-08102</code>: the role exists in <code>314159265358</code> and its trust policy is healthy — but its trust is limited to the <code>CSS-Engineers</code> AD group, and your SAML session carries <code>CSS-Contractors</code>. That mismatch is an access-mapping issue I can\'t fix from here; it needs the identity team.</p>',
+          card('warn','COULDN\'T RESOLVE IN CHAT — ESCALATING',
+            '<p>I\'ve drafted a ServiceNow incident with the full context — request ID, role ARN, your group memberships, and this conversation\'s summary — so you won\'t have to re-explain anything.</p>'),
+          snow('INC4471820','Cannot assume provisioned role css-claims-reporting-prod','Auto-summary attached: REQ-2026-08102 provisioned ✓ · trust restricted to CSS-Engineers · requester session has CSS-Contractors · suspected AD group mapping gap. Routed to Identity &amp; Access Ops.'),
+          actions([{label:'Submit incident',primary:true},{label:'Edit summary first'}]),
+          wiring(['GET /requests/{id}','global-registry RES#iam:role row','ServiceNow INC (auto-summarized)','NEW ask-css-conversations (context source)'])
+        ]}
+      ]},
+
+    'gcp-role':{title:'BigQuery read access for reporting SA',cloud:'gcp',when:'Monday · 3:40 PM',pill:['warn','PENDING APPROVAL'],
+      messages:[
+        {role:'user',html:'Grant our reporting service account <code>reporting-sa@cvs-analytics-prod.iam</code> read access to the claims dataset in BigQuery.'},
+        {role:'assistant',blocks:[
+          '<p>I can request that. One adjustment first: you asked at the <strong>project</strong> level, but least-privilege here is a <strong>dataset-level</strong> binding — <code>roles/bigquery.dataViewer</code> on <code>claims_curated</code> only, so the SA can\'t read the 14 other datasets in <code>cvs-analytics-prod</code>.</p>',
+          codeBlock('Proposed IAM binding · dataset claims_curated',
+'<span class="k">members</span>:\n  - <span class="s">serviceAccount:reporting-sa@cvs-analytics-prod.iam.gserviceaccount.com</span>\n<span class="k">role</span>: <span class="s">roles/bigquery.dataViewer</span>\n<span class="k">scope</span>: <span class="s">dataset: cvs-analytics-prod.claims_curated</span>'),
+          card('ok','REQUEST CREATED — REQ-2026-08428',kv([
+            ['Provider','GCP · <code>cvs-analytics-prod</code>'],
+            ['Binding','<code>roles/bigquery.dataViewer</code> → reporting-sa (dataset-scoped)'],
+            ['Controls','CSS-GCP-007 (no project-wide data roles) — passed'],
+            ['Status','<span class="pill warn">PENDING APPROVAL</span> — data owners notified']
+          ])),
+          snow('RITM6249377','GCP IAM binding — reporting-sa / claims_curated','Linked to REQ-2026-08428. Approval routed to the analytics data owners.'),
+          wiring(['GCP adapter','POST /requests (provider: gcp)','requests table','ServiceNow RITM'])
+        ]}
+      ]},
+
+    gcp:{title:'Service account key blocked — cvs-claims-prod',cloud:'gcp',when:'Monday · 10:12 AM',pill:['ok','RESOLVED'],
+      messages:[
+        {role:'user',html:'Why can\'t I create a service account key in project <code>cvs-claims-prod</code>? Console says the operation is disabled.'},
+        {role:'assistant',blocks:[
+          '<p>That\'s our org policy, working as intended. <code>cvs-claims-prod</code> inherits <strong><code>iam.disableServiceAccountKeyCreation</code></strong> from the <code>prod</code> folder — long-lived SA keys are downloadable credentials that can leak, so they\'re banned org-wide in production.</p>',
+          codeBlock('Org policy · inherited from folders/prod',
+'<span class="k">constraint</span>: <span class="s">iam.disableServiceAccountKeyCreation</span>\n<span class="k">booleanPolicy</span>:\n  <span class="k">enforced</span>: <span class="n">true</span>\n<span class="k">appliesTo</span>: <span class="s">folders/prod → all projects (54)</span>'),
+          card('info','WHAT TO USE INSTEAD',
+            '<p><strong>Workload Identity Federation</strong> — your workload exchanges its native identity (GKE SA, AWS role, GitHub OIDC) for short-lived GCP tokens. No key files, nothing to rotate or leak. This is the same posture as AWS, where we use roles instead of IAM user keys.</p>'),
+          '<p>Tell me where the workload runs and I\'ll create the federation setup request for you.</p>',
+          actions([{label:'It runs on GKE',primary:true},{label:'It runs in AWS'},{label:'GitHub Actions'}]),
+          wiring(['GCP adapter','Bedrock KB · GCP docs corpus'])
+        ]},
+        {role:'user',html:'It runs on GKE in the same project.'},
+        {role:'assistant',blocks:[
+          card('ok','REQUEST CREATED — REQ-2026-08430',kv([
+            ['Service','Workload Identity binding (GKE)'],
+            ['Project','<code>cvs-claims-prod</code>'],
+            ['Binding','KSA <code>claims-worker</code> → GSA <code>claims-worker@cvs-claims-prod.iam</code>'],
+            ['Status','<span class="pill warn">PENDING APPROVAL</span> — project owners notified']
+          ])),
+          '<p>Once approved, I\'ll post the two annotations your deployment needs — right here in this conversation.</p>',
+          wiring(['POST /requests (provider: gcp)','requests table','ServiceNow RITM'])
+        ]}
+      ]},
+
+    'gcp-rem':{title:'Public GCS bucket — pharmacy-exports',cloud:'gcp',when:'Today · 7:55 AM',pill:['ok','REMEDIATED'],
+      messages:[
+        {role:'user',html:'Security Command Center flagged one of our GCS buckets as public. What happened?'},
+        {role:'assistant',blocks:[
+          card('deny','FINDING CSS-G-04711',
+            '<div class="finding"><span class="sev high">HIGH</span><p><code>gs://cvs-pharmacy-exports</code> in <code>cvs-pharmacy-prod</code> — IAM binding grants <code>roles/storage.objectViewer</code> to <strong>allUsers</strong>. Detected by Security Command Center today 6:12 AM.</p></div>'),
+          '<p><strong>Why it was flagged:</strong> control CSS-GCP-012 prohibits <code>allUsers</code>/<code>allAuthenticatedUsers</code> on any bucket, and this project predates the <code>storage.publicAccessPrevention</code> enforcement rollout, so the binding wasn\'t blocked at creation time.</p>',
+          card('info','RECOMMENDED REMEDIATION (SUPPORTED · AUTO)',
+            '<p>1. Remove the <code>allUsers</code> binding.<br>2. Enforce <code>publicAccessPrevention</code> on the bucket so it can\'t recur.<br>3. Re-check via Security Command Center.</p><p>Access logs show <strong>no anonymous downloads in 30 days</strong> — safe to apply.</p>'),
+          actions([{label:'Show access logs'}]),
+          wiring(['GCP adapter · SCC findings','Step Functions remediation workflow'])
+        ]},
+        {role:'confirm',id:'rem-gcs',title:'Remove public access on gs://cvs-pharmacy-exports',what:'Remove the <code>allUsers</code> binding and enforce <code>publicAccessPrevention</code> so it cannot recur.',reversible:'<span class="pill ok">YES</span> previous IAM policy retained',approvals:'None. Owners may self-remediate supported findings',steps:[['allUsers binding removed',''],['publicAccessPrevention enforced',''],['SCC re-check','']]},
+        {role:'assistant',blocks:[
+          card('ok','REMEDIATION COMPLETE — CSS-G-04711',timeline([
+            {state:'done',label:'allUsers binding removed',sub:'7:58 AM'},
+            {state:'done',label:'publicAccessPrevention enforced',sub:'7:58 AM'},
+            {state:'done',label:'SCC re-check passed',sub:'8:03 AM · finding closed'}
+          ])),
+          '<p>Closed and recorded in the audit log. If external partners need these exports, ask me about signed URLs — same pattern we use on AWS.</p>',
+          wiring(['GET /audit/logs','requests table (remediation record)'])
+        ]}
+      ]},
+
+    'aws-sup':{title:'Service vetting — Amazon Bedrock AgentCore',cloud:'aws',when:'Today · 10:05 AM',pill:['info','RITM OPEN'],
+      messages:[
+        {role:'user',html:'We want to use <strong>Amazon Bedrock AgentCore</strong> in account <code>314159265358</code>. Is it approved? If not, how do we get it approved?'},
+        {role:'assistant',blocks:[
+          '<p>Not yet — and this is something the portal can\'t approve on its own. <strong>Amazon Bedrock AgentCore</strong> isn\'t in the approved-services list, so the SCP <code>css-scp-service-allowlist</code> on the Workload-Prod OU denies its actions today. Any call to <code>bedrock-agentcore:*</code> will come back as an explicit deny.</p>',
+          codeBlock('css-scp-service-allowlist · statement 4 of 6',
+'{\n  <span class="k">"Sid"</span>: <span class="s">"DenyUnvettedServices"</span>,\n  <span class="k">"Effect"</span>: <span class="s">"Deny"</span>,\n  <span class="k">"NotAction"</span>: [<span class="s">"bedrock:*"</span>, <span class="s">"s3:*"</span>, <span class="s">"glue:*"</span>, <span class="s">"…41 approved services"</span>],\n  <span class="k">"Resource"</span>: <span class="s">"*"</span>\n}'),
+          card('info','WHAT THE PORTAL CAN AND CAN\'T DO HERE',
+            '<p><strong>Can:</strong> tell you the current decision, show you what blocks it, and open the vetting request with everything filled in.<br><strong>Can\'t:</strong> approve a new service — that\'s a <strong>Cloud Security Services</strong> review (architecture + security assessment), tracked in ServiceNow.</p>'),
+          '<p>I can open the <strong>service vetting request</strong> now. I have the service and the target; I need two more things:</p>',
+          card('info','VETTING INTAKE',kv([
+            ['Service','Amazon Bedrock AgentCore'],
+            ['Target','account <code>314159265358</code>'],
+            ['Use case','<em>needed</em> — one paragraph is enough'],
+            ['Data classification','<em>needed</em> — PHI / PII / internal / public']
+          ])),
+          wiring(['global-registry · CONFIG#APPROVED_SERVICES','scp-chat · Bedrock KB (allowlist SCP)'])
+        ]},
+        {role:'user',html:'Use case: summarizing claims adjudication notes for the appeals team. Data is PHI.'},
+        {role:'confirm',id:'vet-RITM6250310',title:'Open a Cloud Security support request: service vetting for Amazon Bedrock AgentCore',what:'Create the ServiceNow vetting request with the intake above and this conversation attached. Nothing is enabled until Cloud Security Services approves.',reversible:'<span class="pill ok">YES</span> withdraw any time before the review starts',approvals:'Cloud Security Services architecture, SLA 5 business days',steps:[['Intake captured',''],['RITM opened with conversation attached','ServiceNow'],['Routed to CSS architecture queue','']]},
+        {role:'assistant',blocks:[
+          snow('RITM6250310','Cloud service vetting — Amazon Bedrock AgentCore (PHI)','Opened with the intake above and this conversation attached. Routed to the Cloud Security Services architecture queue.'),
+          card('warn','STATUS — VETTING IN PROGRESS',timeline([
+            {state:'done',label:'Request submitted',sub:'Today 10:07 AM · REQ-2026-08440 linked'},
+            {state:'now',label:'Architecture review',sub:'Data flow + PHI handling · SLA 5 business days'},
+            {state:'',label:'Security assessment',sub:'Threat model, logging, encryption, residency'},
+            {state:'',label:'Decision + guardrails published',sub:'SCP allowlist updated · you\'re notified here'}
+          ])),
+          '<p>PHI raises the bar: expect the reviewers to ask about encryption at rest, logging of prompts/outputs, and data residency. This conversation stays linked to the ticket — the decision lands here, and if approved I\'ll help you request the role or identity the workload needs.</p>',
+          actions([{label:'Notify me on decision',primary:true},{label:'What usually gets services rejected?'}]),
+          wiring(['ServiceNow · catalog item CSS-SERVICE-VETTING','requests table (linked)','DDB stream → notification-handler'])
+        ]},
+        {role:'event',kind:'info',text:'Routed to the Cloud Security Services architecture queue',when:'10:07 AM'}
+      ]},
+    'gcp-sup':{title:'Service vetting — Vertex AI Agent Builder',cloud:'gcp',when:'Today · 10:05 AM',pill:['info','RITM OPEN'],
+      messages:[
+        {role:'user',html:'We want to use <strong>Vertex AI Agent Builder</strong> in project <code>cvs-claims-prod</code>. Is it approved? If not, how do we get it approved?'},
+        {role:'assistant',blocks:[
+          '<p>Not yet — and this is something the portal can\'t approve on its own. <strong>Vertex AI Agent Builder</strong> isn\'t in the approved-services list, so the org policy <code>gcp.restrictServiceUsage</code> inherited from <code>folders/prod</code> blocks it. Enabling the API returns <code>PERMISSION_DENIED</code> until the service is added to the allowlist.</p>',
+          codeBlock('Org policy · inherited from folders/prod',
+'<span class="k">constraint</span>: <span class="s">gcp.restrictServiceUsage</span>\n<span class="k">listPolicy</span>:\n  <span class="k">allowedValues</span>:\n    - <span class="s">bigquery.googleapis.com</span>\n    - <span class="s">storage.googleapis.com</span>\n    - <span class="s">aiplatform.googleapis.com</span>   <span class="s"># Vertex core only</span>\n    - <span class="s">… 38 approved services</span>'),
+          card('info','WHAT THE PORTAL CAN AND CAN\'T DO HERE',
+            '<p><strong>Can:</strong> tell you the current decision, show you what blocks it, and open the vetting request with everything filled in.<br><strong>Can\'t:</strong> approve a new service — that\'s a <strong>Cloud Security Services</strong> review (architecture + security assessment), tracked in ServiceNow.</p>'),
+          '<p>I can open the <strong>service vetting request</strong> now. I have the service and the target; I need two more things:</p>',
+          card('info','VETTING INTAKE',kv([
+            ['Service','Vertex AI Agent Builder'],
+            ['Target','project <code>cvs-claims-prod</code>'],
+            ['Use case','<em>needed</em> — one paragraph is enough'],
+            ['Data classification','<em>needed</em> — PHI / PII / internal / public']
+          ])),
+          wiring(['GCP adapter · org policy read','Bedrock KB · GCP docs corpus'])
+        ]},
+        {role:'user',html:'Use case: summarizing claims adjudication notes for the appeals team. Data is PHI.'},
+        {role:'confirm',id:'vet-RITM6250322',title:'Open a Cloud Security support request: service vetting for Vertex AI Agent Builder',what:'Create the ServiceNow vetting request with the intake above and this conversation attached. Nothing is enabled until Cloud Security Services approves.',reversible:'<span class="pill ok">YES</span> withdraw any time before the review starts',approvals:'Cloud Security Services architecture, SLA 5 business days',steps:[['Intake captured',''],['RITM opened with conversation attached','ServiceNow'],['Routed to CSS architecture queue','']]},
+        {role:'assistant',blocks:[
+          snow('RITM6250322','Cloud service vetting — Vertex AI Agent Builder (PHI)','Opened with the intake above and this conversation attached. Routed to the Cloud Security Services architecture queue.'),
+          card('warn','STATUS — VETTING IN PROGRESS',timeline([
+            {state:'done',label:'Request submitted',sub:'Today 10:07 AM · REQ-2026-08441 linked'},
+            {state:'now',label:'Architecture review',sub:'Data flow + PHI handling · SLA 5 business days'},
+            {state:'',label:'Security assessment',sub:'Threat model, logging, encryption, residency'},
+            {state:'',label:'Decision + guardrails published',sub:'allowedValues updated on folders/prod · you\'re notified here'}
+          ])),
+          '<p>PHI raises the bar: expect the reviewers to ask about encryption at rest, logging of prompts/outputs, and data residency. This conversation stays linked to the ticket — the decision lands here, and if approved I\'ll help you request the role or identity the workload needs.</p>',
+          actions([{label:'Notify me on decision',primary:true},{label:'What usually gets services rejected?'}]),
+          wiring(['ServiceNow · catalog item CSS-SERVICE-VETTING','requests table (provider: gcp)'])
+        ]}
+      ]},
+    'az-sup':{title:'Service vetting — Azure OpenAI',cloud:'azure',when:'Today · 10:05 AM',pill:['info','RITM OPEN'],
+      messages:[
+        {role:'user',html:'We want to use <strong>Azure OpenAI</strong> in subscription <code>cvs-pharmacy-prod</code>. Is it approved? If not, how do we get it approved?'},
+        {role:'assistant',blocks:[
+          '<p>Not yet — and this is something the portal can\'t approve on its own. <strong>Azure OpenAI</strong> isn\'t in the approved-services list, so the Azure Policy assignment <code>css-allowed-resource-types</code> on <code>mg-prod</code> denies the deployment. Creating the resource fails with <code>RequestDisallowedByPolicy</code>.</p>',
+          codeBlock('Azure Policy · css-allowed-resource-types on mg-prod',
+'<span class="k">effect</span>: <span class="s">Deny</span>\n<span class="k">if</span>:\n  <span class="k">not</span>:\n    <span class="k">field</span>: <span class="s">type</span>\n    <span class="k">in</span>:\n      - <span class="s">Microsoft.Web/sites</span>\n      - <span class="s">Microsoft.KeyVault/vaults</span>\n      - <span class="s">Microsoft.ContainerService/managedClusters</span>\n      - <span class="s">… 36 approved types</span>   <span class="s"># CognitiveServices/OpenAI not listed</span>'),
+          card('info','WHAT THE PORTAL CAN AND CAN\'T DO HERE',
+            '<p><strong>Can:</strong> tell you the current decision, show you what blocks it, and open the vetting request with everything filled in.<br><strong>Can\'t:</strong> approve a new service — that\'s a <strong>Cloud Security Services</strong> review (architecture + security assessment), tracked in ServiceNow.</p>'),
+          '<p>I can open the <strong>service vetting request</strong> now. I have the service and the target; I need two more things:</p>',
+          card('info','VETTING INTAKE',kv([
+            ['Service','Azure OpenAI'],
+            ['Target','subscription <code>cvs-pharmacy-prod</code>'],
+            ['Use case','<em>needed</em> — one paragraph is enough'],
+            ['Data classification','<em>needed</em> — PHI / PII / internal / public']
+          ])),
+          wiring(['Azure adapter · policy compliance read','Bedrock KB · Azure docs corpus'])
+        ]},
+        {role:'user',html:'Use case: summarizing claims adjudication notes for the appeals team. Data is PHI.'},
+        {role:'confirm',id:'vet-RITM6250335',title:'Open a Cloud Security support request: service vetting for Azure OpenAI',what:'Create the ServiceNow vetting request with the intake above and this conversation attached. Nothing is enabled until Cloud Security Services approves.',reversible:'<span class="pill ok">YES</span> withdraw any time before the review starts',approvals:'Cloud Security Services architecture, SLA 5 business days',steps:[['Intake captured',''],['RITM opened with conversation attached','ServiceNow'],['Routed to CSS architecture queue','']]},
+        {role:'assistant',blocks:[
+          snow('RITM6250335','Cloud service vetting — Azure OpenAI (PHI)','Opened with the intake above and this conversation attached. Routed to the Cloud Security Services architecture queue.'),
+          card('warn','STATUS — VETTING IN PROGRESS',timeline([
+            {state:'done',label:'Request submitted',sub:'Today 10:07 AM · REQ-2026-08442 linked'},
+            {state:'now',label:'Architecture review',sub:'Data flow + PHI handling · SLA 5 business days'},
+            {state:'',label:'Security assessment',sub:'Threat model, logging, encryption, residency'},
+            {state:'',label:'Decision + guardrails published',sub:'allowed types updated on mg-prod · you\'re notified here'}
+          ])),
+          '<p>PHI raises the bar: expect the reviewers to ask about encryption at rest, logging of prompts/outputs, and data residency. This conversation stays linked to the ticket — the decision lands here, and if approved I\'ll help you request the role or identity the workload needs.</p>',
+          actions([{label:'Notify me on decision',primary:true},{label:'What usually gets services rejected?'}]),
+          wiring(['ServiceNow · catalog item CSS-SERVICE-VETTING','requests table (provider: azure)'])
+        ]}
+      ]},
+    'gcp-docs':{title:'How the portal applies IAM in my project',cloud:'gcp',when:'Monday · 1:10 PM',pill:['ok','ANSWERED'],
+      messages:[
+        {role:'user',html:'How does the portal grant a role in my GCP project if nobody in CSS has owner on it?'},
+        {role:'assistant',blocks:[
+          '<p>Same model as AWS, different plumbing. A CSS-owned <strong>provisioning service account</strong> holds a narrow custom role (<code>css.iamProvisioner</code>) at the <code>prod</code> folder, granted once during onboarding. When your request is approved, the GCP adapter applies the binding through <strong>Terraform in Cloud Build</strong>, running as that SA — it can add and update bindings, never delete projects or change org policies.</p>',
+          '<ul><li><strong>AWS:</strong> role-executor → StackSet → <code>IAM-Executor-Role</code> in the child account</li><li><strong>GCP:</strong> gcp adapter → Cloud Build → <code>css-provisioner@css-mgmt.iam</code> at the folder</li><li><strong>Azure:</strong> azure adapter → deployment pipeline → <code>mi-css-provisioner</code> with a scoped custom role at the management group</li></ul>',
+          '<p>Every apply is recorded in the requests table, which is what the status timeline reads. If your question is really "why is my binding still missing", give me the request id and I\'ll read the record.</p>',
+          actions([{label:'Check a request by id'},{label:'Open the provisioning doc'}]),
+          wiring(['Bedrock KB · GCP docs corpus','requests table'])
+        ]}
+      ]},
+    'az-docs':{title:'How the portal applies RBAC in my subscription',cloud:'azure',when:'Monday · 11:25 AM',pill:['ok','ANSWERED'],
+      messages:[
+        {role:'user',html:'How does the portal assign an RBAC role in our subscription without an Owner in CSS?'},
+        {role:'assistant',blocks:[
+          '<p>Same model as AWS. A CSS-owned <strong>managed identity</strong> (<code>mi-css-provisioner</code>) holds a scoped custom role at management group <code>mg-prod</code>, granted once during onboarding. On approval, the Azure adapter runs the assignment through the deployment pipeline as that identity — it can create and update role assignments and PIM eligibilities, never delete resources or change policy assignments.</p>',
+          '<ul><li><strong>AWS:</strong> role-executor → StackSet → <code>IAM-Executor-Role</code> in the child account</li><li><strong>GCP:</strong> gcp adapter → Cloud Build → provisioning SA at the folder</li><li><strong>Azure:</strong> azure adapter → pipeline → <code>mi-css-provisioner</code> at <code>mg-prod</code></li></ul>',
+          '<p>Every assignment is recorded in the requests table and mirrored to the ServiceNow RITM. Ask me for any request by id and I\'ll read its record.</p>',
+          actions([{label:'Check a request by id'},{label:'Open the provisioning doc'}]),
+          wiring(['Bedrock KB · Azure docs corpus','requests table'])
+        ]}
+      ]},
+    'az-mi':{title:'Key Vault access for AKS pharmacy-api',cloud:'azure',when:'Yesterday · 9:05 AM',pill:['warn','PENDING APPROVAL'],
+      messages:[
+        {role:'user',html:'Our pharmacy-api on AKS needs to read secrets from <code>kv-pharmacy-prod</code>. We\'re currently mounting a connection string — I know that\'s wrong.'},
+        {role:'assistant',blocks:[
+          '<p>Right instinct. The compliant pattern is a <strong>workload-identity-federated managed identity</strong> — your pod exchanges its Kubernetes token for Entra tokens, and the identity gets an RBAC role on the vault. No secrets in the cluster at all.</p>',
+          '<ul><li><strong>Identity:</strong> user-assigned managed identity <code>mi-pharmacy-api-prod</code></li><li><strong>Federation:</strong> AKS OIDC issuer → service account <code>pharmacy-api</code> in namespace <code>pharmacy</code></li><li><strong>Role:</strong> <code>Key Vault Secrets User</code> scoped to <code>kv-pharmacy-prod</code> only — read secrets, nothing else</li></ul>',
+          card('ok','REQUEST CREATED — REQ-2026-08402',kv([
+            ['Provider','Azure · sub <code>cvs-pharmacy-prod</code>'],
+            ['Controls','CSS-AZ-011 (no vault-wide access policies) — passed'],
+            ['Status','<span class="pill warn">PENDING APPROVAL</span> — subscription owners notified']
+          ])),
+          snow('RITM6248044','Managed identity + Key Vault RBAC — pharmacy-api','Linked to REQ-2026-08402. Includes the federated credential config for the AKS OIDC issuer.'),
+          '<p>Once it\'s approved I\'ll post the pod label and service-account annotation you need — then you can delete that mounted connection string for good.</p>',
+          wiring(['Azure adapter','POST /requests (provider: azure)','requests table','ServiceNow RITM'])
+        ]}
+      ]},
+
+    azure:{title:'Contributor on rg-pharmacy-api-prod',cloud:'azure',when:'Last Friday',pill:['ok','PROVISIONED'],
+      messages:[
+        {role:'user',html:'I need Contributor on resource group <code>rg-pharmacy-api-prod</code> to fix a broken App Service deployment tonight.'},
+        {role:'assistant',blocks:[
+          '<p>Standing <strong>Contributor</strong> on a prod resource group violates our Azure standing-access control (CSS-AZ-002) — but you don\'t need standing access for a fix tonight. Two compliant options:</p>',
+          '<ul><li><strong>PIM eligible assignment</strong> — you activate <code>Website Contributor</code> for up to 8 hours with justification; MFA-gated, fully audited. <em>Recommended.</em></li><li><strong>Scoped custom role</strong> — permanent but limited to App Service deploy/restart actions only.</li></ul>',
+          card('info','WHY NOT CONTRIBUTOR?',
+            '<p>Contributor on the RG includes delete on every resource and would bypass the deployment pipeline our Azure Policy assignments assume. Management Group <code>mg-prod</code> flags standing broad roles in the weekly access review anyway — it would be revoked within days.</p>'),
+          actions([{label:'PIM: Website Contributor · 8h',primary:true},{label:'Request scoped custom role'}]),
+          wiring(['Azure adapter','controls: CSS-AZ-002'])
+        ]},
+        {role:'user',html:'PIM for 8 hours works.'},
+        {role:'assistant',blocks:[
+          card('ok','PIM ELIGIBILITY GRANTED',timeline([
+            {state:'done',label:'Eligibility created',sub:'Website Contributor · rg-pharmacy-api-prod · expires in 30 days'},
+            {state:'done',label:'Activation ready',sub:'Activate in the Azure portal with justification + MFA · max 8h'},
+            {state:'done',label:'Logged',sub:'REQ-2026-08398 · linked RITM6247955'}
+          ])),
+          '<p>Good luck with the fix — activations and all actions taken under the role land in the audit trail automatically.</p>',
+          wiring(['POST /requests (provider: azure)','requests table','ServiceNow RITM'])
+        ]}
+      ]},
+
+    'az-rem':{title:'NSG allows SSH from internet',cloud:'azure',when:'Yesterday · 10:35 AM',pill:['ok','REMEDIATED'],
+      messages:[
+        {role:'user',html:'Why was our network security group flagged? We got a Defender alert on <code>nsg-pharmacy-api</code>.'},
+        {role:'assistant',blocks:[
+          card('deny','FINDING CSS-A-09214',
+            '<div class="finding"><span class="sev high">HIGH</span><p><code>nsg-pharmacy-api</code> in <code>rg-pharmacy-api-prod</code> — inbound rule <code>AllowSSH</code> permits port <strong>22 from 0.0.0.0/0</strong>. Flagged by the Azure Policy assignment <code>css-audit-open-mgmt-ports</code> on <code>mg-prod</code> and confirmed by Defender for Cloud.</p></div>'),
+          '<p><strong>Why it was flagged:</strong> management ports (22/3389) open to the internet are a top initial-access vector. CVS standard is access via <strong>Azure Bastion</strong> — direct SSH rules aren\'t allowed on prod NSGs at all.</p>',
+          card('info','RECOMMENDED REMEDIATION (SUPPORTED · AUTO)',
+            '<p>1. Remove the <code>AllowSSH</code> rule.<br>2. Verify the Bastion path (<code>bastion-pharmacy-prod</code> already exists in this VNet).<br>3. Defender re-assessment closes the finding.</p><p>Sign-in logs show the rule was used twice this month, both from the corporate VPN range — Bastion covers that path.</p>'),
+          actions([{label:'Who added the rule?'}]),
+          wiring(['Azure adapter · Defender findings','Step Functions remediation workflow'])
+        ]},
+        {role:'confirm',id:'rem-nsg',title:'Remove AllowSSH from nsg-pharmacy-api',what:'Delete the inbound rule <code>AllowSSH</code> (22 from 0.0.0.0/0). Access continues through <code>bastion-pharmacy-prod</code>.',reversible:'<span class="pill ok">YES</span> rule captured in the audit record',approvals:'None. Owners may self-remediate supported findings',steps:[['AllowSSH rule removed',''],['Bastion path verified',''],['Defender re-assessment','']]},
+        {role:'assistant',blocks:[
+          card('ok','REMEDIATION COMPLETE — CSS-A-09214',timeline([
+            {state:'done',label:'AllowSSH rule removed',sub:'10:41 AM · NSG change recorded'},
+            {state:'done',label:'Bastion path verified',sub:'10:42 AM'},
+            {state:'done',label:'Defender re-assessment passed',sub:'10:55 AM · finding closed'}
+          ])),
+          '<p>Done — and I notified the two engineers who used SSH this month about the Bastion path, so nobody\'s locked out unexpectedly.</p>',
+          wiring(['GET /audit/logs','requests table (remediation record)'])
+        ]}
+      ]}
+  };
+
+  /* My Requests: one row per request, ticket, or finding (derived from the conversations) */
+  var REQUESTS={
+    'aws-sup':{type:'Service vetting',what:'Amazon Bedrock AgentCore in 314159265358',req:'REQ-2026-08440',ticket:'RITM6250310',next:'CSS architecture review · SLA 5 business days'},
+    'gcp-sup':{type:'Service vetting',what:'Vertex AI Agent Builder in cvs-claims-prod',req:'REQ-2026-08441',ticket:'RITM6250322',next:'CSS architecture review · SLA 5 business days'},
+    'az-sup':{type:'Service vetting',what:'Azure OpenAI in cvs-pharmacy-prod',req:'REQ-2026-08442',ticket:'RITM6250335',next:'CSS architecture review · SLA 5 business days'},
+    scp:{type:'Denial diagnosis',what:'ec2:RunInstances in eu-west-1 · css-app-deployer',req:'DIAG-9F2C',ticket:'—',resolution:'Organization SCP css-scp-region-restriction. Pipeline moved to us-east-1; no exception needed.'},
+    role:{type:'IAM role',what:'css-claims-etl-prod · S3 read + Glue',req:'REQ-2026-08417',ticket:'RITM6248391',next:'Approval by claims-prod account owners · SLA 1 business day',resolution:'Approved. Role provisioned by StackSet.'},
+    'gcp-rem':{type:'Finding remediation',what:'Public GCS bucket gs://cvs-pharmacy-exports',req:'CSS-G-04711',ticket:'—',resolution:'allUsers binding removed, publicAccessPrevention enforced. SCC re-check passed.'},
+    svc:{type:'Security service',what:'Cloud Security Baseline v3 · 509314112846',req:'REQ-2026-08433',ticket:'RITM6249102',next:'StackSet deploying · Config recorder pending',resolution:'Baseline deployed: GuardDuty, Security Hub, Config, scanner enrollment.'},
+    rem:{type:'Finding remediation',what:'Public S3 bucket css-pharmacy-exports-prod',req:'CSS-F-31882',ticket:'—',resolution:'Block Public Access enabled, anonymous statement removed. Scanner verified, finding closed.'},
+    'az-rem':{type:'Finding remediation',what:'NSG nsg-pharmacy-api · SSH from internet',req:'CSS-A-09214',ticket:'—',resolution:'AllowSSH rule removed, Bastion path verified. Defender re-assessment passed.'},
+    'az-mi':{type:'Managed identity',what:'mi-pharmacy-api-prod · Key Vault Secrets User',req:'REQ-2026-08402',ticket:'RITM6248044',next:'Approval by subscription owners'},
+    'gcp-role':{type:'IAM binding',what:'reporting-sa · bigquery.dataViewer on claims_curated',req:'REQ-2026-08428',ticket:'RITM6249377',next:'Approval by analytics data owners',resolution:'Approved. Dataset-scoped binding applied.'},
+    docs:{type:'Escalation',what:'StackSet FAILED in child account for two days',req:'—',ticket:'RITM6247710',next:'CSS engineer assigned · conversation summary attached'},
+    azure:{type:'PIM eligibility',what:'Website Contributor on rg-pharmacy-api-prod · 8h',req:'REQ-2026-08398',ticket:'RITM6247955',resolution:'Eligibility granted for 30 days. Activate with justification + MFA.'},
+    gcp:{type:'Workload identity',what:'KSA claims-worker → GSA claims-worker@cvs-claims-prod',req:'REQ-2026-08430',ticket:'—',next:'Approval by project owners'}
+  };
+  var REQ_TYPES=['IAM role','IAM binding','Managed identity','PIM eligibility','Workload identity','Denial diagnosis','Finding remediation','Security service','Service vetting','Escalation'];
+  var reqFilter='all', reqStatus='all', reqQuery='';
+  function statusBucket(pill){
+    var t=pill[1];
+    if(/PENDING|RITM OPEN|IN PROGRESS|ESCALATED|PROVISIONING/.test(t))return 'open';
+    return 'closed';
+  }
+  function renderRequests(){
+    var el=$('#requests');
+    var ids=ORDER.filter(function(id){return REQUESTS[id]});
+    var open=ids.filter(function(id){return statusBucket(CONVOS[id].pill)==='open'});
+    var pending=ids.filter(function(id){return /PENDING/.test(CONVOS[id].pill[1])});
+    var review=ids.filter(function(id){return /RITM OPEN|IN PROGRESS|ESCALATED/.test(CONVOS[id].pill[1])});
+    var closed=ids.filter(function(id){return statusBucket(CONVOS[id].pill)==='closed'});
+    $('#reqCount').textContent=open.length;
+    var rows=ids.filter(function(id){
+      var c=CONVOS[id],r=REQUESTS[id];
+      if(reqFilter!=='all'&&c.cloud!==reqFilter)return false;
+      if(reqStatus==='open'&&statusBucket(c.pill)!=='open')return false;
+      if(reqStatus==='pending'&&!/PENDING/.test(c.pill[1]))return false;
+      if(reqStatus==='review'&&!/RITM OPEN|IN PROGRESS|ESCALATED/.test(c.pill[1]))return false;
+      if(reqStatus==='closed'&&statusBucket(c.pill)!=='closed')return false;
+      if(reqQuery){var hay=(c.title+' '+r.what+' '+r.req+' '+r.ticket+' '+r.type+' '+c.pill[1]).toLowerCase();if(hay.indexOf(reqQuery)<0)return false}
+      return true;
+    });
+    var stat=function(key,label,n){return '<button type="button" class="rq-stat" data-st="'+key+'" aria-pressed="'+(reqStatus===key)+'"><b>'+n+'</b>'+label+'</button>'};
+    var h='<div class="rq-head"><div><h1>My Requests</h1><p>Everything you asked Ask CSS to do, with the ticket, where it stands, and how it ended. Click a row to reopen its conversation.</p></div>'
+      +'<div class="rq-stats" style="margin-left:auto">'+stat('all','All',ids.length)+stat('open','Open',open.length)+stat('pending','Pending approval',pending.length)+stat('review','In review',review.length)+stat('closed','Resolved',closed.length)+'</div></div>';
+    h+='<div class="rq-tools"><input type="search" id="reqSearch" placeholder="Search by request, ticket, resource, or status…" value="'+esc(reqQuery)+'"><div class="filters" id="reqFilters"></div></div>';
+    h+='<div class="rq-wrap"><table class="rq"><thead><tr><th>Request</th><th>Cloud</th><th>Type</th><th>Request · Ticket</th><th>Status</th><th>Requested</th><th>Resolution / next step</th><th></th></tr></thead><tbody>';
+    if(!rows.length)h+='<tr><td colspan="8" class="empty">No requests match.</td></tr>';
+    rows.forEach(function(id){
+      var c=CONVOS[id],r=REQUESTS[id],m=CLOUDS[c.cloud];
+      var isOpen=statusBucket(c.pill)==='open';
+      var res=isOpen?(r.next||'—'):(r.resolution||'Closed');
+      h+='<tr data-id="'+id+'"><td class="what"><b>'+c.title+'</b><span>'+r.what+'</span></td>'
+        +'<td><span class="cloud"><span class="dot" style="background:'+m.c+'"></span>'+m.name+'</span></td>'
+        +'<td class="type">'+r.type+'</td>'
+        +'<td class="id">'+r.req+'<small>'+(r.ticket!=='—'?r.ticket:'no ticket')+'</small></td>'
+        +'<td><span class="pill '+c.pill[0]+'">'+c.pill[1]+'</span></td>'
+        +'<td class="when">'+c.when+'</td>'
+        +'<td class="res'+(isOpen?' next':'')+'">'+(isOpen?'Next: ':'')+res+'</td>'
+        +'<td><span class="open">Open chat →</span></td></tr>';
+    });
+    h+='</tbody></table></div>';
+    el.innerHTML=h;
+    var fl=$('#reqFilters');
+    [{id:'all',l:'All clouds'},{id:'aws',l:'AWS'},{id:'gcp',l:'GCP'},{id:'azure',l:'Azure'}].forEach(function(f){
+      var b=document.createElement('button');b.type='button';b.className='filter-btn';b.setAttribute('aria-pressed',reqFilter===f.id);
+      b.innerHTML=(f.id!=='all'?'<span class="dot" style="background:'+CLOUDS[f.id].c+'"></span>':'')+f.l;
+      b.addEventListener('click',function(){reqFilter=f.id;renderRequests()});fl.appendChild(b);
+    });
+    $$('.rq-stat',el).forEach(function(b){b.addEventListener('click',function(){reqStatus=b.getAttribute('data-st');renderRequests()})});
+    var si=$('#reqSearch');si.addEventListener('input',function(){reqQuery=si.value.trim().toLowerCase();var pos=si.selectionStart;renderRequests();var n=$('#reqSearch');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}});
+    $$('.rq tbody tr[data-id]',el).forEach(function(tr){tr.addEventListener('click',function(){openConv(tr.getAttribute('data-id'),false)})});
+  }
+  function showRequests(){
+    activeConv=null; playToken++;
+    hero.hidden=true; thread.hidden=true; thread.innerHTML=''; dock.hidden=true;
+    $('#requests').hidden=false; $('#myReq').setAttribute('aria-current','true');
+    renderRequests(); renderConvList(); threadWrap.scrollTop=0;
+  }
+  $('#myReq').addEventListener('click',showRequests);
+
+  /* most-recent first, across all clouds */
+  var ORDER=['aws-sup','gcp-sup','az-sup','scp','role','gcp-rem','svc','rem','az-rem','az-mi','gcp-role','gcp-docs','az-docs','docs','gcp','azure'];
+
+  /* ── state ── */
+  var currentCloud='aws', filter='all', activeConv=null, playToken=0;
+
+  var hero=$('#hero'), thread=$('#thread'), threadWrap=$('#threadWrap'),
+      convList=$('#convList'), dock=$('#composerDock');
+
+  /* ── sidebar: filters + list ── */
+  function renderFilters(){
+    var el=$('#filters'); el.innerHTML='';
+    var defs=[{id:'all',label:'All'},{id:'aws',label:'AWS'},{id:'gcp',label:'GCP'},{id:'azure',label:'Azure'}];
+    defs.forEach(function(f){
+      var count=ORDER.filter(function(id){return f.id==='all'||CONVOS[id].cloud===f.id}).length;
+      var b=document.createElement('button');
+      b.className='filter-btn'; b.setAttribute('aria-pressed',filter===f.id?'true':'false');
+      b.innerHTML=(f.id!=='all'?'<span class="dot" style="background:'+CLOUDS[f.id].c+'"></span>':'')+f.label+' <span class="cnt">'+count+'</span>';
+      b.addEventListener('click',function(){filter=f.id;renderFilters();renderConvList()});
+      el.appendChild(b);
+    });
+  }
+
+  function renderConvList(){
+    var openN=ORDER.filter(function(id){return REQUESTS[id]&&statusBucket(CONVOS[id].pill)==='open'}).length;
+    $('#reqCount').textContent=openN;
+    if(!$('#requests').hidden)renderRequests();
+    convList.innerHTML='';
+    ORDER.forEach(function(id){
+      var c=CONVOS[id];
+      if(filter!=='all'&&c.cloud!==filter) return;
+      var b=document.createElement('button');
+      b.className='conv-item'+(activeConv===id?' active':'');
+      b.innerHTML='<span class="conv-title"><span class="dot" style="background:'+CLOUDS[c.cloud].c+'"></span><span class="ct">'+c.title+'</span><span class="pill '+c.pill[0]+'">'+c.pill[1]+'</span></span>'+
+        '<span class="conv-meta">'+CLOUDS[c.cloud].name+' · '+c.when+'</span>';
+      b.addEventListener('click',function(){openConv(id,false)});
+      convList.appendChild(b);
+    });
+  }
+
+  /* ── composer wiring (hero + dock share behavior) ── */
+  function renderCloudPills(){
+    $$('.cloud-pill').forEach(function(p){
+      var m=CLOUDS[currentCloud];
+      p.innerHTML='<span class="dot" style="background:'+m.c+'"></span>'+m.name+'<span class="chev" aria-hidden="true"></span>';
+    });
+    $$('.composer-box input').forEach(function(i){i.placeholder=CLOUDS[currentCloud].ph});
+  }
+
+  function buildMenus(){
+    $$('.cloud-menu').forEach(function(menu){
+      menu.innerHTML='<div class="cm-label">Cloud context</div>';
+      Object.keys(CLOUDS).forEach(function(id){
+        var m=CLOUDS[id];
+        var b=document.createElement('button');
+        b.className='cm-item'; b.type='button'; b.setAttribute('role','menuitem');
+        b.innerHTML='<span class="dot" style="background:'+m.c+'"></span><span><b>'+m.name+'</b><span>'+m.desc+'</span></span>'+(id===currentCloud?'<span class="check">✓</span>':'');
+        b.addEventListener('click',function(){setCloud(id);closeMenus()});
+        menu.appendChild(b);
+      });
+      var locked=document.createElement('div');
+      locked.className='cm-item locked'; locked.setAttribute('aria-disabled','true');
+      locked.innerHTML='<span class="dot" style="background:linear-gradient(90deg,var(--aws),var(--gcp))"></span><span><b>AWS→GCP Integrations</b><span>Cross-cloud workload federation</span></span><span class="soon">SOON</span>';
+      menu.appendChild(locked);
+    });
+  }
+  function closeMenus(){
+    $$('.cloud-menu').forEach(function(m){m.classList.remove('open')});
+    $$('.cloud-pill').forEach(function(p){p.setAttribute('aria-expanded','false')});
+  }
+  $$('.composer-box').forEach(function(box){
+    var pill=$('.cloud-pill',box), menu=$('.cloud-menu',box), form=$('form',box), input=$('input',box);
+    pill.addEventListener('click',function(e){
+      e.stopPropagation();
+      var open=menu.classList.contains('open');
+      closeMenus();
+      if(!open){menu.classList.add('open');pill.setAttribute('aria-expanded','true')}
+    });
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var q=input.value.trim(); if(!q) return;
+      input.value=''; routeQuery(q);
+    });
+  });
+  document.addEventListener('click',closeMenus);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeMenus();setPanel(false)}});
+
+  /* ── hero: capabilities as suggested actions ── */
+  function renderHero(){
+    var m=CLOUDS[currentCloud];
+    $('#heroSub').textContent=m.sub;
+    $('#capLabel').textContent=m.capLabel;
+    var caps=$('#capChips'); caps.innerHTML='';
+    CAPS[currentCloud].forEach(function(c){
+      var b=document.createElement('button');
+      b.className='cap-chip'; b.type='button';
+      b.innerHTML=CAP_ICONS[c.i]+c.l;
+      b.addEventListener('click',function(){openConv(c.play,true)});
+      caps.appendChild(b);
+    });
+    var chips=$('#tryChips'); chips.innerHTML='';
+    SUGGESTIONS[currentCloud].forEach(function(s){
+      var b=document.createElement('button');
+      b.className='try-chip'; b.type='button'; b.textContent=s.label;
+      b.addEventListener('click',function(){openConv(s.play,true)});
+      chips.appendChild(b);
+    });
+  }
+
+  /* ── cloud switching ── */
+  function setCloud(cloud){
+    currentCloud=cloud;
+    renderCloudPills(); buildMenus(); renderHero();
+    if(activeConv && CONVOS[activeConv].cloud!==cloud) goHome();
+  }
+
+  /* ── message rendering ── */
+  function nowStr(){var d=new Date();return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+  function srcChip(blocks,isWrite){
+    var w=null;blocks.forEach(function(b){if(typeof b==='string'&&b.indexOf('<div class="wiring">')===0)w=b});
+    if(!w)return '';
+    var tags=[];w.replace(/<span class="wire[^"]*">([^<]*)<\/span>/g,function(_,t){tags.push(t.replace(/&amp;/g,'&'))});
+    var names=tags.map(function(t){return t.split(' · ')[0].split(' (')[0].replace(/^(GET|POST) /,'')}).filter(function(v,i,a){return a.indexOf(v)===i});
+    var shown=names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'');
+    var icon=isWrite?'<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+    return '<details class="tool'+(isWrite?' write':'')+'"'+(document.body.classList.contains('show-wiring')?' open':'')+'><summary>'+icon+'<b>'+(isWrite?'Changed':'Read')+'</b><span>'+shown+'</span><span class="chev">▾</span></summary><div class="tb">'+tags.map(function(t){return '<div>'+t+'</div>'}).join('')+'</div></details>';
+  }
+  function confirmHtml(m,state){
+    var head=state==='proposed'?'Confirm before I do this':state==='running'?'Running…':'Done';
+    var icon=state==='done'?'<path d="M5 12l5 5L20 7"/>':'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>';
+    var body='<p>'+m.what+'</p><dl><dt>Reversible</dt><dd>'+m.reversible+'</dd><dt>Approvals</dt><dd>'+m.approvals+'</dd></dl>';
+    if(state==='running')body+='<div class="steps">'+m.steps.map(function(st,i){var cls=state==='done'?'ok':(i===0?'on':'');return '<div class="step '+cls+'"><i></i><span>'+st[0]+(st[1]?' <span style="color:var(--faint)">· '+st[1]+'</span>':'')+'</span></div>'}).join('')+'</div>';
+    var foot=state==='proposed'?'<button type="button" class="go" data-go="'+m.id+'">Confirm</button><button type="button" class="act" data-no="'+m.id+'">Not now</button><span class="note">Recorded with your identity</span>':'<span class="note" style="margin-left:0;text-align:left">Confirmed by <b>raju.g</b> · '+(m.at||nowStr())+'</span>';
+    return '<div class="confirm '+state+'" data-confirm="'+m.id+'"><div class="c-h"><span class="ic"><svg viewBox="0 0 24 24">'+icon+'</svg></span><b>'+m.title+'</b><span class="eb">'+head+'</span></div><div class="c-b">'+body+'</div><div class="c-f">'+foot+'</div></div>';
+  }
+  function msgNode(m,prev){
+    var el=document.createElement('div');
+    el.className='msg '+m.role;
+    if(m.role==='user'){
+      el.innerHTML='<div class="bubble-user">'+m.html+(m.paste?'<span class="paste">'+esc(m.paste)+'</span>':'')+(m.chips?'<span class="pchips">'+m.chips.map(function(c){return '<span class="pchip"><b>'+c[0]+'</b>'+esc(c[1])+'</span>'}).join('')+'</span>':'')+'</div>';
+    }else if(m.role==='event'){
+      el.innerHTML='<div class="ev '+m.kind+'"><i></i><span>'+m.text+'</span><time>'+m.when+'</time></div>';
+    }else if(m.role==='confirm'){
+      el.className='msg assistant';
+      el.innerHTML='<span class="who" aria-hidden="true">'+heartSvg+'</span><div class="a-body">'+confirmHtml(m,m.state||'done')+'</div>';
+    }else{
+      var isWrite=!!(prev&&prev.role==='confirm');
+      el.innerHTML='<span class="who" aria-hidden="true">'+heartSvg+'</span><div class="a-body">'+srcChip(m.blocks,isWrite)+m.blocks.join('')+'</div>';
+    }
+    return el;
+  }
+  function runConfirm(m,node,done){
+    var box=$('[data-confirm]',node);var body=box.parentNode;
+    m.at=nowStr();
+    box.outerHTML=confirmHtml(m,'running');box=$('[data-confirm]',body);
+    var steps=$$('.step',box),i=0,per=reduced?10:800;
+    var adv=setInterval(function(){
+      steps[i].className='step ok';i++;
+      if(i<steps.length){steps[i].className='step on';return}
+      clearInterval(adv);m.state='done';box.outerHTML=confirmHtml(m,'done');scrollBottom();
+      setTimeout(done,reduced?0:500);
+    },per);
+  }
+  function ctxBanner(cloud){
+    var m=CLOUDS[cloud];
+    var el=document.createElement('div');
+    el.className='ctx-banner';
+    el.innerHTML='<span class="dot" style="background:'+m.c+'"></span>Cloud context: <b>'+m.name+'</b> — answers, controls, and workflows are '+m.name+'-specific';
+    return el;
+  }
+  function scrollBottom(){threadWrap.scrollTop=threadWrap.scrollHeight}
+
+  function openConv(id,animate,override){
+    var c=CONVOS[id];
+    activeConv=id; playToken++;
+    if(c.cloud!==currentCloud){currentCloud=c.cloud;renderCloudPills();buildMenus();renderHero()}
+    hero.hidden=true; dock.hidden=false; thread.hidden=false; thread.innerHTML='';
+    $('#requests').hidden=true; $('#myReq').setAttribute('aria-current','false');
+    thread.appendChild(ctxBanner(c.cloud));
+    renderConvList(); renderFilters();
+
+    var token=playToken;
+    var msgs=c.messages.slice();
+    if(override)msgs[0]=override;
+    if(!animate||reduced){
+      msgs.forEach(function(m,idx){if(m.role==='confirm')m.state='done';thread.appendChild(msgNode(m,msgs[idx-1]))});
+      scrollBottom(); return;
+    }
+    var i=0;
+    function next(){
+      if(token!==playToken) return;
+      if(i>=msgs.length){pushDemo(id,token);return}
+      var m=msgs[i++];
+      if(m.role==='confirm'){
+        m.state='proposed';
+        var node=msgNode(m);thread.appendChild(node);scrollBottom();
+        $('[data-go]',node).addEventListener('click',function(){if(token!==playToken)return;runConfirm(m,node,next)});
+        $('[data-no]',node).addEventListener('click',function(){$('.c-f',node).innerHTML='<span class="note" style="margin-left:0">Not run. Ask me again whenever you are ready.</span>'});
+        return;
+      }
+      if(m.role==='event'){thread.appendChild(msgNode(m));scrollBottom();setTimeout(next,500);return}
+      if(m.role==='assistant'){
+        var t=document.createElement('div');
+        t.className='msg assistant';
+        t.innerHTML='<span class="who" aria-hidden="true">'+heartSvg+'</span><div class="typing" aria-label="Ask CSS is typing"><i></i><i></i><i></i></div>';
+        thread.appendChild(t); scrollBottom();
+        setTimeout(function(){
+          if(token!==playToken) return;
+          t.replaceWith(msgNode(m,msgs[i-2])); scrollBottom();
+          setTimeout(next,700);
+        },900);
+      }else{
+        thread.appendChild(msgNode(m)); scrollBottom();
+        setTimeout(next,650);
+      }
+    }
+    next();
+  }
+
+  var PUSH={
+    role:{after:7000,events:[['ok','Approved by j.doe · claims-prod account owner'],['warn','StackSet apply started · role-executor']],pill:['info','APPROVED · PROVISIONING']},
+    svc:{after:6000,events:[['ok','Config recorder + conformance packs deployed · baseline complete']],pill:['ok','COMPLETE']},
+    'gcp-role':{after:7000,events:[['ok','Approved by analytics data owners · binding applied']],pill:['ok','PROVISIONED']}
+  };
+  function pushDemo(id,token){
+    var pd=PUSH[id];if(!pd||pd.done)return;
+    setTimeout(function(){
+      if(token!==playToken)return;
+      pd.done=true;
+      pd.events.forEach(function(e){var m={role:'event',kind:e[0],text:e[1],when:nowStr()};CONVOS[id].messages.push(m);thread.appendChild(msgNode(m))});
+      CONVOS[id].pill=pd.pill;renderConvList();scrollBottom();
+    },reduced?300:pd.after);
+  }
+
+  function renderAttn(){
+    var pending=ORDER.filter(function(id){return /PENDING/.test(CONVOS[id].pill[1])});
+    var review=ORDER.filter(function(id){return /RITM OPEN|IN PROGRESS/.test(CONVOS[id].pill[1])});
+    var el=$('#attn');
+    if(!pending.length&&!review.length){el.innerHTML='';return}
+    var parts=[];
+    if(pending.length)parts.push('<b>'+pending.length+' request'+(pending.length>1?'s':'')+' pending approval</b>');
+    if(review.length)parts.push(review.length+' ticket'+(review.length>1?'s':'')+' in review');
+    el.innerHTML='<button type="button" class="attn"><i></i><span>'+parts.join(' · ')+'. Updates land in each chat on their own.</span><span class="go">Open →</span></button>';
+    $('.attn',el).addEventListener('click',function(){openConv((pending[0]||review[0]),false)});
+  }
+
+  var SAMPLE='User: arn:aws:sts::210987654321:assumed-role/css-app-deployer/raju.g is not authorized to perform: ec2:RunInstances on resource: arn:aws:ec2:eu-west-1:210987654321:instance/* with an explicit deny in a service control policy';
+  function parseDenial(t){
+    var cloud=null;
+    if(/arn:aws|AccessDenied|service control policy/i.test(t))cloud='aws';
+    else if(/projects\/|iam\.gserviceaccount|PERMISSION_DENIED/i.test(t))cloud='gcp';
+    else if(/\/subscriptions\/|AuthorizationFailed|Microsoft\./i.test(t))cloud='azure';
+    if(!cloud)return null;
+    var out={cloud:cloud,chips:[]},m;
+    if((m=t.match(/\b(\d{12})\b/)))out.chips.push(['account',m[1]]);
+    if((m=t.match(/assumed-role\/([^\/\s]+)/)))out.chips.push(['principal',m[1]]);
+    if((m=t.match(/perform:\s*([a-zA-Z0-9]+:[A-Za-z0-9*]+)/)))out.chips.push(['action',m[1]]);
+    if((m=t.match(/arn:aws:[a-z0-9-]+:([a-z]{2}-[a-z]+-\d)/)))out.chips.push(['region',m[1]]);
+    if(/service control policy/i.test(t))out.chips.push(['denied by','SCP']);
+    return out;
+  }
+  $$('.composer-box').forEach(function(box){
+    var input=$('input',box),det=$('.detected',box),pill=$('.cloud-pill',box);
+    input.addEventListener('input',function(){
+      var r=parseDenial(input.value);
+      var d=$('.det',pill);
+      if(r){
+        if(r.cloud!==currentCloud)setCloud(r.cloud);
+        d=$('.det',pill);
+        if(!d){d=document.createElement('span');d.className='det';pill.insertBefore(d,$('.chev',pill))}
+        d.textContent='· detected';
+        det.hidden=false;det.innerHTML='<span class="lbl">Found</span>'+r.chips.map(function(c){return '<span class="pchip"><b>'+c[0]+'</b>'+esc(c[1])+'</span>'}).join('');
+      }else{if(d)d.remove();det.hidden=true}
+    });
+  });
+  $$('.paste-demo').forEach(function(b){b.addEventListener('click',function(){
+    var box=b.closest('.hero')?$('.hero .composer-box'):$('.composer-dock .composer-box');
+    var input=$('input',box);input.value=SAMPLE;input.dispatchEvent(new Event('input'));input.focus();
+  })});
+
+  function goHome(){
+    activeConv=null; playToken++;
+    thread.hidden=true; thread.innerHTML=''; dock.hidden=true; hero.hidden=false;
+    $('#requests').hidden=true; $('#myReq').setAttribute('aria-current','false');
+    renderConvList(); renderFilters(); renderAttn(); threadWrap.scrollTop=0;
+  }
+  $('#newConv').addEventListener('click',goHome);
+
+  /* ── free-text routing (scripted demo) ── */
+  var KEYWORDS={
+    aws:[[/scp|denied|deny|not authorized/i,'scp'],[/role|glue|create/i,'role'],[/guardduty|baseline|security hub|new account/i,'svc'],[/bucket|finding|flag|remedi/i,'rem'],[/doc|how|explain|provision/i,'docs']],
+    gcp:[[/key|disabled/i,'gcp'],[/bigquery|grant|access|dataset/i,'gcp-role'],[/bucket|public|finding|flag|scc/i,'gcp-rem'],[/org policy|constraint|doc|how/i,'gcp']],
+    azure:[[/contributor|rbac|resource group/i,'azure'],[/key vault|identity|aks|secret/i,'az-mi'],[/nsg|ssh|finding|flag|defender|policy/i,'az-rem'],[/pim|activate/i,'azure']]
+  };
+  function routeQuery(q){
+    var r=parseDenial(q);
+    $$('.detected').forEach(function(d){d.hidden=true});$$('.cloud-pill .det').forEach(function(d){d.remove()});
+    if(r&&r.cloud==='aws'&&/ec2:RunInstances/.test(q)){
+      openConv('scp',true,{role:'user',html:'My deploy just failed with:',paste:q,chips:[['cloud','AWS']].concat(r.chips)});return;
+    }
+    var hit=null;
+    KEYWORDS[currentCloud].some(function(k){if(k[0].test(q)){hit=k[1];return true}return false});
+    if(!hit){
+      var pool=SUGGESTIONS[currentCloud];
+      hit=pool[Math.floor(Math.random()*pool.length)].play;
+    }
+    openConv(hit,true);
+  }
+
+  /* ── wiring toggle ── */
+
+
+  /* ── build-notes panel ── */
+  function setPanel(open){document.body.classList.toggle('notes-open',open)}
+  $('#notesBtn').addEventListener('click',function(){setPanel(true)});
+  $('#panelClose').addEventListener('click',function(){setPanel(false)});
+  $('#panelScrim').addEventListener('click',function(){setPanel(false)});
+
+  /* ── init ── */
+  renderFilters(); renderConvList(); renderCloudPills(); buildMenus(); renderHero(); renderAttn();
+})();
+</script>
+</body>
+</html>
